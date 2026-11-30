@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { ArrowDownLeft, ArrowLeft, ArrowRightLeft, ArrowUpRight, LineChart, Pencil, Plus, Scale, Search } from 'lucide-react'
 import { TrendArea } from '../components/charts'
 import { AccountIcon, TxRow, useAccountColor } from '../components/common'
-import { Badge, Button, Card, CardHeader, Delta, EmptyState, IconChip, Input, Money } from '../components/ui'
+import { Badge, Button, Card, CardHeader, Delta, EmptyState, Input, Money } from '../components/ui'
 import { useDerived } from '../lib/calc'
-import { formatNumber } from '../lib/currency'
 import { addMonths, currentMonth, lastDayOf, monthLabel, monthOf, monthRange, monthShortYear, today } from '../lib/dates'
-import { ACCOUNT_TYPES, ASSET_CLASSES } from '../lib/meta'
+import { ACCOUNT_TYPES } from '../lib/meta'
 import { navigate, openModal } from '../lib/ui'
+import { HoldingRow, HoldingTableHeader } from './Investments'
 
 export function AccountDetail({ id }: { id: string }) {
   const d = useDerived()
@@ -108,25 +108,21 @@ export function AccountDetail({ id }: { id: string }) {
       </div>
 
       {st.holdings.length > 0 && (
-        <Card className="p-5 sm:p-6 mb-6">
-          <CardHeader title="Positions" subtitle="Placements détenus sur ce compte" action={<Button size="sm" variant="soft" icon={Plus} onClick={() => openModal({ type: 'holding', accountId: a.id })}>Ajouter</Button>} />
-          <div className="-mx-2 divide-y divide-line">
-            {st.holdings.map((h) => {
-              const cm = ASSET_CLASSES[h.holding.assetClass]
-              return (
-                <a key={h.holding.id} href="#/placements" className="flex items-center gap-3 px-2 py-3 hover:bg-surface-2 rounded-xl">
-                  <IconChip icon={cm.icon} color={color} size="sm" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-medium text-ink truncate">{h.holding.name}</div>
-                    <div className="text-xs text-muted">{h.holding.mode === 'units' ? `${formatNumber(h.quantity, 6)} ${h.holding.symbol ?? 'parts'}` : cm.label}</div>
-                  </div>
-                  <div className="text-right">
-                    <Money value={h.value} currency={h.holding.currency} className="text-sm font-semibold text-ink" />
-                    <div className="text-xs"><Money value={h.unrealized} currency={h.holding.currency} sign colored /></div>
-                  </div>
-                </a>
-              )
-            })}
+        <Card className="mb-6 overflow-hidden">
+          <div className="p-5 sm:px-6 pb-3">
+            <CardHeader
+              title="Positions"
+              subtitle="Clique sur un placement pour acheter, vendre ou mettre à jour le cours, ou sur le crayon pour le modifier"
+              action={<Button size="sm" variant="soft" icon={Plus} onClick={() => openModal({ type: 'holding', accountId: a.id })}>Ajouter</Button>}
+            />
+          </div>
+          <HoldingTableHeader />
+          <div>
+            {[...st.holdings]
+              .sort((x, y) => y.valueBase - x.valueBase)
+              .map((h) => (
+                <HoldingRow key={h.holding.id} h={h} hideAccount />
+              ))}
           </div>
         </Card>
       )}

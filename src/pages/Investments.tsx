@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, Coins, LineChart, Pencil, PiggyBank, Plus, RefreshCw, TrendingUp, Zap } from 'lucide-react'
 import { Donut, useSeriesColor } from '../components/charts'
-import { Badge, Button, Card, CardHeader, Delta, EmptyState, IconChip, Money, PageHeader, Progress, Stat, cx } from '../components/ui'
+import { Badge, Button, Card, CardHeader, Delta, EmptyState, IconButton, IconChip, Money, PageHeader, Progress, Stat, cx } from '../components/ui'
 import { useDerived, type HoldingStat } from '../lib/calc'
 import { formatMoney, formatNumber, formatPct, useRates } from '../lib/currency'
 import { dateLabel } from '../lib/dates'
@@ -11,7 +11,26 @@ import { openModal } from '../lib/ui'
 const OP_LABEL = { buy: 'Achat', sell: 'Vente', income: 'Revenu', price: 'Cours' } as const
 const OP_LABEL_AMOUNT = { buy: 'Versement', sell: 'Retrait', income: 'Revenu', price: 'Valorisation' } as const
 
-function HoldingRow({ h }: { h: HoldingStat }) {
+const HOLDING_COLS = 'grid-cols-[1fr_auto] md:grid-cols-[minmax(0,2.2fr)_1fr_1fr_1.1fr_1.2fr_20px]'
+
+export function HoldingTableHeader() {
+  return (
+    <div className="hidden md:flex items-center pb-2 text-[11.5px] uppercase tracking-wider font-semibold text-muted">
+      <div className={cx('flex-1 grid gap-3 pl-4 pr-1', HOLDING_COLS)}>
+        <span>Placement</span>
+        <span className="text-right">Quantité</span>
+        <span className="text-right">Cours</span>
+        <span className="text-right">Investi</span>
+        <span className="text-right">Valeur / +-value</span>
+        <span />
+      </div>
+      <span className="w-8 mr-3 shrink-0" />
+    </div>
+  )
+}
+
+/** Ligne d'un placement : clic pour déplier (achat, vente, cours…), crayon pour le modifier directement. */
+export function HoldingRow({ h, hideAccount }: { h: HoldingStat; hideAccount?: boolean }) {
   const col = useSeriesColor()
   const [open, setOpen] = useState(false)
   const cm = ASSET_CLASSES[h.holding.assetClass]
@@ -22,7 +41,8 @@ function HoldingRow({ h }: { h: HoldingStat }) {
   const dayChange = h.priceSource === 'live' && qs && rates[`yfp:${qs}`] ? rates[`yf:${qs}`] / rates[`yfp:${qs}`] - 1 : undefined
   return (
     <div className="border-t border-line first:border-t-0">
-      <button type="button" onClick={() => setOpen(!open)} className="w-full grid grid-cols-[1fr_auto] md:grid-cols-[minmax(0,2.2fr)_1fr_1fr_1.1fr_1.2fr_28px] items-center gap-3 px-4 py-3.5 text-left hover:bg-surface-2/70 transition-colors">
+      <div className="flex items-center hover:bg-surface-2/70 transition-colors">
+      <button type="button" onClick={() => setOpen(!open)} className={cx('flex-1 min-w-0 grid items-center gap-3 pl-4 pr-1 py-3.5 text-left', HOLDING_COLS)}>
         <div className="flex items-center gap-3 min-w-0">
           <IconChip icon={cm.icon} color={col(cm.series)} />
           <div className="min-w-0">
@@ -30,7 +50,7 @@ function HoldingRow({ h }: { h: HoldingStat }) {
               <span className="font-semibold text-sm text-ink truncate">{h.holding.name}</span>
               {h.holding.symbol && <span className="text-[11px] font-semibold text-muted">{h.holding.symbol}</span>}
             </div>
-            <div className="text-xs text-muted truncate">{h.account?.name ?? '—'} · {cm.label}</div>
+            <div className="text-xs text-muted truncate">{hideAccount ? cm.label : `${h.account?.name ?? '—'} · ${cm.label}`}</div>
           </div>
         </div>
         <div className="hidden md:block text-right text-sm">
@@ -59,6 +79,8 @@ function HoldingRow({ h }: { h: HoldingStat }) {
         </div>
         <ChevronDown className={cx('hidden md:block size-4 text-muted transition-transform', open && 'rotate-180')} />
       </button>
+      <IconButton icon={Pencil} size="sm" label={`Modifier « ${h.holding.name} »`} className="mr-3 shrink-0" onClick={() => openModal({ type: 'holding', id: h.holding.id })} />
+      </div>
       {open && (
         <div className="px-4 pb-4 anim-fade-in">
           <div className="rounded-2xl bg-surface-2 border border-line p-4">
@@ -193,14 +215,7 @@ export function Investments() {
                 <Button size="sm" variant="ghost" onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Masquer soldées' : 'Voir soldées'}</Button>
               )}
             </div>
-            <div className="hidden md:grid grid-cols-[minmax(0,2.2fr)_1fr_1fr_1.1fr_1.2fr_28px] gap-3 px-4 pb-2 text-[11.5px] uppercase tracking-wider font-semibold text-muted">
-              <span>Placement</span>
-              <span className="text-right">Quantité</span>
-              <span className="text-right">Cours</span>
-              <span className="text-right">Investi</span>
-              <span className="text-right">Valeur / +-value</span>
-              <span />
-            </div>
+            <HoldingTableHeader />
             <div>
               {holdings
                 .slice()

@@ -2,6 +2,7 @@ import { AccountForm, CheckpointForm } from '../forms/AccountForms'
 import { HoldingForm, OpForm } from '../forms/InvestForms'
 import { RecurringForm, ValidateForm } from '../forms/RecurringForms'
 import { SplitForm } from '../forms/SplitForm'
+import { TradeForm } from '../forms/TradeForm'
 import { TxForm } from '../forms/TxForm'
 import { AssetForm, EmployeeForm, LiabilityForm } from '../forms/WealthForms'
 import { useUI, type ModalSpec } from '../lib/ui'
@@ -22,6 +23,8 @@ function render(m: ModalSpec, onClose: () => void) {
       return <ValidateForm onClose={onClose} recurringId={m.recurringId} month={m.month} intent={m.intent} />
     case 'holding':
       return <HoldingForm onClose={onClose} id={m.id} accountId={m.accountId} />
+    case 'trade':
+      return <TradeForm onClose={onClose} id={m.id} holdingId={m.holdingId} kind={m.kind} />
     case 'op':
       return <OpForm onClose={onClose} holdingId={m.holdingId} id={m.id} kind={m.kind} />
     case 'asset':

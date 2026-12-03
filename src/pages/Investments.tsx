@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Coins, LineChart, Pencil, PiggyBank, Plus, RefreshCw, TrendingUp, Zap } from 'lucide-react'
+import { ChevronDown, Coins, LineChart, Pencil, PiggyBank, Plus, Receipt, RefreshCw, TrendingUp, Zap } from 'lucide-react'
 import { Donut, useSeriesColor } from '../components/charts'
 import { Badge, Button, Card, CardHeader, Delta, EmptyState, IconButton, IconChip, Money, PageHeader, Progress, Stat, cx } from '../components/ui'
 import { useDerived, type HoldingStat } from '../lib/calc'
 import { formatMoney, formatNumber, formatPct, useRates } from '../lib/currency'
 import { dateLabel } from '../lib/dates'
 import { ASSET_CLASS_ORDER, ASSET_CLASSES } from '../lib/meta'
-import { openModal } from '../lib/ui'
+import { navigate, openModal } from '../lib/ui'
 
 const OP_LABEL = { buy: 'Achat', sell: 'Vente', income: 'Revenu', price: 'Cours' } as const
 const OP_LABEL_AMOUNT = { buy: 'Versement', sell: 'Retrait', income: 'Revenu', price: 'Valorisation' } as const
@@ -162,6 +162,7 @@ export function Investments() {
         actions={
           <>
             <Button icon={RefreshCw} onClick={() => void refresh(true)} disabled={loading} className={loading ? '[&_svg]:animate-spin' : ''}>Actualiser les cours</Button>
+            <Button icon={Receipt} onClick={() => navigate('/achats')}>Achats & ventes</Button>
             <Button variant="primary" icon={Plus} onClick={() => openModal({ type: 'holding' })}>Placement</Button>
           </>
         }

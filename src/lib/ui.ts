@@ -10,6 +10,7 @@ export type ModalSpec =
   | { type: 'validate'; recurringId: string; month: string; intent?: 'validate' | 'estimate' }
   | { type: 'holding'; id?: string; accountId?: string }
   | { type: 'op'; holdingId: string; id?: string; kind?: string }
+  | { type: 'trade'; id?: string; holdingId?: string; kind?: 'buy' | 'sell' }
   | { type: 'asset'; id?: string; preset?: Record<string, unknown> }
   | { type: 'liability'; id?: string }
   | { type: 'employee'; id?: string }

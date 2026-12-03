@@ -16,6 +16,7 @@ import {
   Menu,
   Moon,
   Plus,
+  Receipt,
   Settings as SettingsIcon,
   Split,
   Sun,
@@ -31,6 +32,7 @@ import { Dashboard } from '../pages/Dashboard'
 import { Accounts } from '../pages/Accounts'
 import { AccountDetail } from '../pages/AccountDetail'
 import { Courant } from '../pages/Courant'
+import { Trades } from '../pages/Trades'
 import { Movements } from '../pages/Movements'
 import { Recurrings } from '../pages/Recurrings'
 import { Investments } from '../pages/Investments'
@@ -52,6 +54,7 @@ export const NAV: NavItem[] = [
   { path: '/mouvements', label: 'Entrées & sorties', icon: ArrowLeftRight, color: '#10b981' },
   { path: '/fixes', label: 'Fixes & échéancier', icon: CalendarClock, color: '#f59e0b' },
   { path: '/placements', label: 'Placements', icon: TrendingUp, color: '#8b5cf6' },
+  { path: '/achats', label: 'Achats & ventes', icon: Receipt, color: '#14b8a6' },
   { path: '/patrimoine', label: 'Patrimoine', icon: Gem, color: '#ec4899' },
   { path: '/agence', label: 'Agence', icon: BriefcaseBusiness, color: '#f43f5e' },
   { path: '/reglages', label: 'Réglages', icon: SettingsIcon, color: '#64748b' },
@@ -169,6 +172,8 @@ function Page({ route }: { route: string }) {
       return <Recurrings />
     case '/placements':
       return <Investments />
+    case '/achats':
+      return <Trades />
     case '/patrimoine':
       return <Patrimoine />
     case '/agence':

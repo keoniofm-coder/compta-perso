@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link2Off, Loader2, Search, Trash2, Zap } from 'lucide-react'
 import { AccountSelect } from '../components/common'
 import { AmountInput, Button, Field, Input, Modal, Segmented, Switch, cx } from '../components/ui'
-import { replayHolding, useDerived } from '../lib/calc'
+import { isMonthEnd, replayHolding, useDerived } from '../lib/calc'
 import { CRYPTO, fetchCryptoPrice, formatMoney, formatNumber, parseAmount, registerCryptoIds, registerQuoteSymbols, searchCrypto, useRates } from '../lib/currency'
 import { fetchQuote, marketTypeLabel, searchMarket, type MarketQuote, type MarketResult } from '../lib/market'
-import { today } from '../lib/dates'
+import { dateLabel, today } from '../lib/dates'
 import { ASSET_CLASS_ORDER, ASSET_CLASSES } from '../lib/meta'
 import { uid, useData } from '../lib/store'
 import type { AssetClass, Holding, HoldingOp, HoldingOpKind } from '../lib/types'
@@ -164,6 +164,10 @@ export function HoldingForm({ onClose, id, accountId: acc0 }: { onClose: () => v
   const [fees, setFees] = useState('')
   const [cashImpact, setCashImpact] = useState(false)
   const [error, setError] = useState('')
+  const rates = useRates((s) => s.rates)
+  // Cours en direct (s'il existe) pour estimer la valeur du placement dans l'aperçu.
+  const liveEur = autoPrice ? (cryptoId ? rates[`cg:${cryptoId}`] : quoteSymbol ? rates[`yf:${quoteSymbol}`] : 0) : 0
+  const livePrice = liveEur ? d.convert(liveEur, 'EUR', currency) : 0
 
   const pickCrypto = async (c: { id: string; symbol: string; name: string }) => {
     setName(c.name)
@@ -426,7 +430,22 @@ export function HoldingForm({ onClose, id, accountId: acc0 }: { onClose: () => v
                 </Field>
               </div>
             )}
-            <Switch checked={cashImpact} onChange={setCashImpact} label="Débiter les espèces du compte" hint="À activer si l'argent de cet achat est déjà compté dans le solde du compte." />
+            <Switch
+              checked={cashImpact}
+              onChange={setCashImpact}
+              label="Acheté avec l'argent de ce compte"
+              hint="Les espèces du compte baissent du montant investi et le placement prend le relais : le total du compte ne bouge pas, à part les frais. Laisse décoché si cet argent n'a jamais été dans ce compte."
+            />
+            {acc && (
+              <CashImpactPreview
+                accountId={accountId}
+                date={date}
+                on={cashImpact}
+                cashDelta={-d.convert(mode === 'units' ? parseAmount(qty) * parseAmount(price) + parseAmount(fees) : parseAmount(amount), currency, acc.currency)}
+                positionsDelta={d.convert(mode === 'units' ? parseAmount(qty) * (livePrice || parseAmount(price)) : parseAmount(currentValue) || Math.max(0, parseAmount(amount) - parseAmount(fees)), currency, acc.currency)}
+                onFixDate={setDate}
+              />
+            )}
           </div>
         )}
 
@@ -437,6 +456,74 @@ export function HoldingForm({ onClose, id, accountId: acc0 }: { onClose: () => v
         {error && <div className="text-sm font-medium text-neg">{error}</div>}
       </div>
     </Modal>
+  )
+}
+
+/**
+ * Aperçu de l'effet d'un achat / d'une vente sur le compte : espèces et total avant → après.
+ * Signale le cas où une mise à jour du solde datée après l'opération fixe les espèces (et annule donc le débit).
+ */
+export function CashImpactPreview({
+  accountId,
+  date,
+  on,
+  cashDelta,
+  positionsDelta,
+  onFixDate,
+}: {
+  accountId: string
+  date: string
+  on: boolean
+  /** Variation des espèces si la case est cochée, dans la devise du compte. */
+  cashDelta: number
+  /** Variation de la valeur des placements, dans la devise du compte. */
+  positionsDelta: number
+  onFixDate?: (date: string) => void
+}) {
+  const d = useDerived()
+  const st = d.accountById.get(accountId)
+  if (!st || (!cashDelta && !positionsDelta)) return null
+  const cur = st.account.currency
+  const later = [...st.events].reverse().find((ev) => ev.kind === 'checkpoint' && (ev.date > date || (ev.date === date && isMonthEnd(ev.date))))
+  const absorbed = on && !!later
+  const cashAfter = st.cash + (on && !later ? cashDelta : 0)
+  const totalAfter = cashAfter + st.holdingsValue + positionsDelta
+  const totalDiff = totalAfter - st.total
+  const row = (label: string, before: number, after: number, strong?: boolean) => (
+    <div className="flex items-center justify-between gap-3">
+      <span className={strong ? 'text-ink font-medium' : 'text-ink-2'}>{label}</span>
+      <span className="tnum text-right">
+        <span className="text-muted">{formatMoney(before, cur)}</span>
+        <span className="text-muted mx-1.5">→</span>
+        <b className="text-ink">{formatMoney(after, cur)}</b>
+      </span>
+    </div>
+  )
+  return (
+    <div className="rounded-2xl border border-line bg-surface p-3.5 space-y-1.5 text-[13px] -mt-1">
+      {row(`Espèces de ${st.account.name}`, st.cash, cashAfter)}
+      {row('Total du compte', st.total, totalAfter, true)}
+      <div className="text-xs text-muted">
+        {on && !absorbed
+          ? `L'argent passe des espèces au placement : le total ne bouge que des frais et de l'écart avec le cours (${formatMoney(totalDiff, cur, { sign: true })}).`
+          : on
+            ? ''
+            : `Le placement s'ajoute en plus des espèces (${formatMoney(totalDiff, cur, { sign: true })} sur le total).`}
+      </div>
+      {absorbed && later && (
+        <div className="rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-200 px-3 py-2 text-xs">
+          Ta mise à jour du solde du {dateLabel(later.date, { day: 'numeric', month: 'short' })} est datée après cette opération : c'est elle qui fixe les espèces, donc
+          l'achat ne les fait pas baisser et le placement s'ajoute en plus.{' '}
+          {onFixDate && later.date <= today() && !isMonthEnd(later.date) ? (
+            <button type="button" className="font-semibold underline" onClick={() => onFixDate(later.date === today() ? today() : later.date)}>
+              Dater l'opération du {dateLabel(later.date, { day: 'numeric', month: 'short' })}
+            </button>
+          ) : (
+            'Date l\'opération après cette mise à jour, ou corrige-la.'
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -566,8 +653,24 @@ export function OpForm({ onClose, holdingId, id, kind: kind0 }: { onClose: () =>
           <Switch
             checked={cashImpact}
             onChange={setCashImpact}
-            label={kind === 'buy' ? `Débiter les espèces de ${acc.name}` : `Créditer les espèces de ${acc.name}`}
-            hint="Désactive si l'argent vient d'ailleurs ou n'est pas suivi dans ce compte."
+            label={kind === 'buy' ? `Payé avec les espèces de ${acc.name}` : kind === 'sell' ? `Encaissé sur les espèces de ${acc.name}` : `Versé sur les espèces de ${acc.name}`}
+            hint={kind === 'buy' ? "L'argent passe des espèces au placement : le total du compte ne bouge pas, à part les frais. Désactive si l'argent vient d'ailleurs." : "Désactive si l'argent ne revient pas sur ce compte."}
+          />
+        )}
+        {!existing && (kind === 'buy' || kind === 'sell') && (
+          <CashImpactPreview
+            accountId={acc.id}
+            date={date}
+            on={cashImpact}
+            cashDelta={cashImpact ? cashOf() ?? 0 : (() => { const f = parseAmount(fees); const a = isAmount ? parseAmount(amount) : parseAmount(qty) * parseAmount(price); return d.convert(kind === 'buy' ? -(a + (isAmount ? 0 : f)) : a - f, h.currency, acc.currency) })()}
+            positionsDelta={d.convert(
+              isAmount
+                ? (kind === 'buy' ? Math.max(0, parseAmount(amount) - parseAmount(fees)) : -parseAmount(amount))
+                : (kind === 'buy' ? 1 : -1) * parseAmount(qty) * (hs.price || parseAmount(price)),
+              h.currency,
+              acc.currency,
+            )}
+            onFixDate={setDate}
           />
         )}
         <Field label="Note" hint="Optionnel">

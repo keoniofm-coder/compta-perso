@@ -7,6 +7,7 @@ import { today } from '../lib/dates'
 import { uid, useData } from '../lib/store'
 import type { HoldingOp } from '../lib/types'
 import { confirm, openModal, toast } from '../lib/ui'
+import { CashImpactPreview } from './InvestForms'
 import { ccy } from './shared'
 
 const NEW_ASSET = '__new'
@@ -222,8 +223,18 @@ export function TradeForm({ onClose, id, holdingId: holding0, kind: kind0 }: { o
           <Switch
             checked={cashImpact}
             onChange={setCashImpact}
-            label={isBuy ? `Débiter les espèces de ${acc.name}` : `Créditer les espèces de ${acc.name}`}
-            hint="Laisse décoché si tu suis juste tes achats sans gérer le solde du compte."
+            label={isBuy ? `Payé avec les espèces de ${acc.name}` : `Encaissé sur les espèces de ${acc.name}`}
+            hint={isBuy ? "L'argent passe des espèces au placement : le total du compte ne bouge pas, à part les frais. Laisse décoché si tu suis juste tes achats." : "Laisse décoché si tu suis juste tes ventes."}
+          />
+        )}
+        {acc && h && !existing && q > 0 && (
+          <CashImpactPreview
+            accountId={acc.id}
+            date={date}
+            on={cashImpact}
+            cashDelta={d.convert(isBuy ? -(q * p + f) : q * p - f, cur, acc.currency)}
+            positionsDelta={d.convert((isBuy ? 1 : -1) * q * (hs?.price || p), cur, acc.currency)}
+            onFixDate={setDate}
           />
         )}
 

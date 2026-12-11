@@ -170,6 +170,7 @@ interface RatesState {
 }
 
 const RATES_KEY = 'trezo:rates:v1'
+export const LIVE_REFRESH_MS = 5 * 60 * 1000
 
 function loadCachedRates(): { rates: Rates; fetchedAt: number } {
   try {
@@ -225,14 +226,18 @@ async function fetchFiat(): Promise<Rates> {
   throw new Error('Taux de change indisponibles')
 }
 
-async function fetchCrypto(ids: string[]): Promise<Record<string, number>> {
-  if (!ids.length) return {}
+async function fetchCrypto(ids: string[]): Promise<{ prices: Record<string, number>; changes: Record<string, number> }> {
+  if (!ids.length) return { prices: {}, changes: {} }
   const j = await fetchJSON(
-    `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids.join(','))}&vs_currencies=eur`,
+    `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids.join(','))}&vs_currencies=eur&include_24hr_change=true`,
   )
-  const out: Record<string, number> = {}
-  for (const id of ids) if (j[id]?.eur) out[id] = j[id].eur
-  return out
+  const prices: Record<string, number> = {}
+  const changes: Record<string, number> = {}
+  for (const id of ids) {
+    if (j[id]?.eur) prices[id] = j[id].eur
+    if (typeof j[id]?.eur_24h_change === 'number') changes[id] = j[id].eur_24h_change / 100
+  }
+  return { prices, changes }
 }
 
 let extraCryptoIds: string[] = []
@@ -257,7 +262,8 @@ export const useRates = create<RatesState>((set, get) => {
     refresh: async (force = false) => {
       const { fetchedAt, loading } = get()
       if (loading) return
-      if (!force && Date.now() - fetchedAt < 30 * 60 * 1000) return
+      // Les cours se rafraîchissent toutes les 5 minutes tant que l'app est ouverte.
+      if (!force && Date.now() - fetchedAt < LIVE_REFRESH_MS - 5000) return
       set({ loading: true, error: undefined })
       const next: Rates = { ...get().rates }
       let ok = false
@@ -270,9 +276,10 @@ export const useRates = create<RatesState>((set, get) => {
       try {
         const defs = allCurrencies().filter((c) => c.crypto && c.cryptoId)
         const ids = Array.from(new Set([...defs.map((c) => c.cryptoId!), ...extraCryptoIds]))
-        const prices = await fetchCrypto(ids)
+        const { prices, changes } = await fetchCrypto(ids)
         for (const d of defs) if (prices[d.cryptoId!]) next[d.code] = prices[d.cryptoId!]
         for (const [id, p] of Object.entries(prices)) next[`cg:${id}`] = p
+        for (const [id, c] of Object.entries(changes)) next[`cgc:${id}`] = c
         ok = true
       } catch {
         set({ error: 'Cours crypto indisponibles pour le moment' })
@@ -328,6 +335,6 @@ export async function searchCrypto(query: string) {
 }
 
 export async function fetchCryptoPrice(id: string) {
-  const p = await fetchCrypto([id])
-  return p[id]
+  const { prices } = await fetchCrypto([id])
+  return prices[id]
 }

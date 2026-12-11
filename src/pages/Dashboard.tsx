@@ -17,7 +17,7 @@ import {
 import { Donut, SeriesLines, TrendArea, useSeriesColor } from '../components/charts'
 import { AccountIcon, TxRow } from '../components/common'
 import { Badge, Button, Card, CardHeader, Delta, EmptyState, Money, Progress, Stat, cx } from '../components/ui'
-import { activeMonths, courantMonths, monthlyFlows, netWorthHistory, occurrences, pendingTotals, useDerived } from '../lib/calc'
+import { activeMonths, courantMonths, monthlyFlows, netWorthHistory, occurrences, pendingTotals, useDerived, wealthComposition } from '../lib/calc'
 import { formatMoney, formatPct } from '../lib/currency'
 import { addMonths, currentMonth, lastDayOf, monthLabel, monthShortYear, today } from '../lib/dates'
 import { ACCOUNT_TYPES } from '../lib/meta'
@@ -60,14 +60,7 @@ export function Dashboard() {
   const pnl = d.totals.holdingsValue - d.totals.holdingsCost
   const pnlPct = d.totals.holdingsCost ? pnl / d.totals.holdingsCost : 0
 
-  const slices = [
-    { key: 'liquid', label: 'Comptes & liquidités', value: d.totals.liquid, color: col('blue') },
-    { key: 'savings', label: 'Épargne', value: d.totals.savings, color: col('aqua') },
-    { key: 'invested', label: 'Placements', value: d.totals.invested, color: col('violet') },
-    { key: 'crypto', label: 'Crypto', value: d.totals.crypto, color: col('orange') },
-    { key: 'pro', label: 'Trésorerie agence', value: d.totals.pro, color: col('magenta') },
-    { key: 'assets', label: 'Biens', value: d.totals.assets, color: col('yellow') },
-  ]
+  const slices = wealthComposition(d.totals).map((s) => ({ ...s, color: col(s.series) }))
 
   const recent = d.transactions.slice(-6).reverse()
   const topAccounts = d.accounts.filter((s) => !s.account.archived).sort((a, b) => b.totalBase - a.totalBase).slice(0, 6)

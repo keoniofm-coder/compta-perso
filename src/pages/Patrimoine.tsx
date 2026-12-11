@@ -1,12 +1,131 @@
 import { useMemo, useState } from 'react'
-import { Gem, Landmark, Plus, Receipt, TrendingDown } from 'lucide-react'
-import { Donut, TrendArea, useSeriesColor } from '../components/charts'
-import { Badge, Button, Card, CardHeader, EmptyState, IconChip, Money, PageHeader, Progress, Segmented, cx } from '../components/ui'
-import { netWorthHistory, useDerived } from '../lib/calc'
-import { formatMoney, formatPct } from '../lib/currency'
+import { ArrowRight, Gem, Landmark, Plus, Receipt, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
+import { Donut, SegmentBar, TrendArea, useSeriesColor } from '../components/charts'
+import { Badge, Button, Card, CardHeader, Delta, EmptyState, IconChip, Money, PageHeader, Progress, Segmented, cx } from '../components/ui'
+import { netWorthHistory, useDerived, wealthComposition } from '../lib/calc'
+import { formatMoney, formatPct, useRates } from '../lib/currency'
 import { dateLabel, monthShortYear, yearsBetween, today } from '../lib/dates'
-import { ASSET_CATEGORIES, LIABILITY_CATEGORIES } from '../lib/meta'
-import { openModal, useUI } from '../lib/ui'
+import { ASSET_CATEGORIES, ASSET_CLASS_ORDER, ASSET_CLASSES, LIABILITY_CATEGORIES } from '../lib/meta'
+import { navigate, openModal, useUI } from '../lib/ui'
+import { HoldingRow, HoldingTableHeader } from './Investments'
+
+const TOP_POSITIONS = 6
+
+/** Vue d'ensemble des placements, cours en direct : valeur, investi, plus-value, variation du jour. */
+function PlacementsOverview() {
+  const d = useDerived()
+  const col = useSeriesColor()
+  const privacy = useUI((s) => s.privacy)
+  const refresh = useRates((s) => s.refresh)
+  const loading = useRates((s) => s.loading)
+  const fetchedAt = useRates((s) => s.fetchedAt)
+  const [showAll, setShowAll] = useState(false)
+
+  const list = d.holdings.filter((h) => !h.holding.archived && h.account && !h.account.excludeFromNetWorth).sort((a, b) => b.valueBase - a.valueBase)
+  const value = list.reduce((s, h) => s + h.valueBase, 0)
+  const cost = list.reduce((s, h) => s + h.costBase, 0)
+  const pnl = value - cost
+  const live = list.filter((h) => h.priceSource === 'live')
+  const daily = list.filter((h) => h.dayDelta != null)
+  const dayDelta = daily.reduce((s, h) => s + d.convert(h.dayDelta!, h.holding.currency), 0)
+  const dayBase = value - dayDelta
+  const share = d.totals.grossAssets > 0 ? value / d.totals.grossAssets : 0
+  const parts = ASSET_CLASS_ORDER.map((c) => ({
+    key: c,
+    label: ASSET_CLASSES[c].label,
+    value: list.filter((h) => h.holding.assetClass === c).reduce((s, h) => s + h.valueBase, 0),
+    color: col(ASSET_CLASSES[c].series),
+  })).filter((p) => p.value > 0)
+  const shown = showAll ? list : list.slice(0, TOP_POSITIONS)
+
+  return (
+    <Card className="mb-6 overflow-hidden">
+      <div className="p-5 sm:px-6 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div>
+          <h2 className="font-semibold text-[15px] text-ink flex items-center gap-2"><TrendingUp className="size-4.5 text-violet-500" /> Placements</h2>
+          <div className="text-[13px] text-muted mt-0.5 flex items-center gap-1.5">
+            {live.length > 0 ? (
+              <>
+                <span className="relative flex size-2"><span className="absolute inline-flex size-full rounded-full bg-emerald-400 opacity-75 animate-ping" /><span className="relative inline-flex size-2 rounded-full bg-emerald-500" /></span>
+                Cours en direct{fetchedAt ? ` · actualisés à ${new Date(fetchedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+              </>
+            ) : (
+              'Valeurs au dernier cours saisi'
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="ghost" icon={RefreshCw} onClick={() => void refresh(true)} disabled={loading} className={loading ? '[&_svg]:animate-spin' : ''}>Actualiser</Button>
+          <Button size="sm" variant="soft" icon={Plus} onClick={() => openModal({ type: 'holding' })}>Ajouter</Button>
+          <Button size="sm" variant="ghost" onClick={() => navigate('/placements')}>Détail <ArrowRight className="size-3.5" /></Button>
+        </div>
+      </div>
+
+      {list.length === 0 ? (
+        <div className="px-6 pb-6">
+          <EmptyState
+            icon={TrendingUp}
+            title="Aucun placement"
+            text="Ajoute tes actions, ETF, cryptos… Leur valeur au cours du jour est comptée dans ton patrimoine."
+            action={<Button variant="primary" icon={Plus} onClick={() => openModal({ type: 'holding' })}>Ajouter un placement</Button>}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="px-5 sm:px-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { l: 'Valeur actuelle', v: <Money value={value} currency={d.base} className="text-ink" />, s: `${formatPct(share, false)} de ton patrimoine brut` },
+              { l: 'Investi', v: <Money value={cost} currency={d.base} className="text-ink" />, s: 'Prix de revient' },
+              {
+                l: 'Plus-value latente',
+                v: <Money value={pnl} currency={d.base} sign colored />,
+                s: cost ? <Delta value={pnl / cost} /> : '—',
+              },
+              {
+                l: 'Aujourd’hui',
+                v: daily.length ? <Money value={dayDelta} currency={d.base} sign colored /> : <span className="text-muted">—</span>,
+                s: daily.length ? <Delta value={dayBase ? dayDelta / dayBase : 0} /> : 'Relie un cours en direct pour la voir',
+              },
+            ].map((x) => (
+              <div key={x.l} className="rounded-2xl bg-surface-2 border border-line px-4 py-3">
+                <div className="text-xs text-muted">{x.l}</div>
+                <div className={cx('text-lg font-bold tnum mt-0.5', privacy && 'blurred')}>{x.v}</div>
+                <div className="text-[11.5px] text-muted mt-0.5">{x.s}</div>
+              </div>
+            ))}
+          </div>
+
+          {parts.length > 0 && (
+            <div className="px-5 sm:px-6 mt-5">
+              <SegmentBar parts={parts} />
+              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px]">
+                {parts.map((p) => (
+                  <span key={p.key} className="inline-flex items-center gap-1.5 text-ink-2">
+                    <span className="size-2.5 rounded-full" style={{ background: p.color }} />
+                    {p.label}
+                    <b className="text-ink tnum">{formatPct(value ? p.value / value : 0, false)}</b>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-5">
+            <HoldingTableHeader />
+            {shown.map((h) => (
+              <HoldingRow key={h.holding.id} h={h} />
+            ))}
+            {list.length > TOP_POSITIONS && (
+              <button type="button" onClick={() => setShowAll(!showAll)} className="w-full border-t border-line py-3 text-sm font-medium text-indigo-600 dark:text-indigo-300 hover:bg-surface-2/70">
+                {showAll ? 'Voir moins' : `Voir les ${list.length - TOP_POSITIONS} autres placements`}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </Card>
+  )
+}
 
 export function Patrimoine() {
   const d = useDerived()
@@ -20,14 +139,7 @@ export function Patrimoine() {
   const assets = Object.values(d.db.assets).sort((a, b) => d.convert(d.assetValue(b), b.currency) - d.convert(d.assetValue(a), a.currency))
   const liabilities = Object.values(d.db.liabilities)
 
-  const slices = [
-    { key: 'liquid', label: 'Comptes & liquidités', value: d.totals.liquid, color: col('blue') },
-    { key: 'savings', label: 'Épargne', value: d.totals.savings, color: col('aqua') },
-    { key: 'invested', label: 'Placements', value: d.totals.invested, color: col('violet') },
-    { key: 'crypto', label: 'Crypto', value: d.totals.crypto, color: col('orange') },
-    { key: 'pro', label: 'Trésorerie agence', value: d.totals.pro, color: col('magenta') },
-    { key: 'assets', label: 'Biens', value: d.totals.assets, color: col('yellow') },
-  ]
+  const slices = wealthComposition(d.totals).map((s) => ({ ...s, color: col(s.series) }))
 
   return (
     <div>
@@ -55,6 +167,7 @@ export function Patrimoine() {
             <div className="mt-6 space-y-2.5 text-sm">
               {[
                 { l: 'Actifs bruts', v: d.totals.grossAssets },
+                { l: 'dont placements', v: d.totals.positions },
                 { l: 'dont biens', v: d.totals.assets },
                 { l: 'Dettes', v: -d.totals.liabilities },
               ].map((x) => (
@@ -121,6 +234,8 @@ export function Patrimoine() {
           )}
         </Card>
       </div>
+
+      <PlacementsOverview />
 
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-semibold text-ink flex items-center gap-2"><Gem className="size-4.5 text-pink-500" /> Biens</h2>

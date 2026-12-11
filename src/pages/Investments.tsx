@@ -36,9 +36,7 @@ export function HoldingRow({ h, hideAccount }: { h: HoldingStat; hideAccount?: b
   const cm = ASSET_CLASSES[h.holding.assetClass]
   const cur = h.holding.currency
   const isAmount = h.holding.mode === 'amount'
-  const rates = useRates((s) => s.rates)
-  const qs = h.holding.quoteSymbol
-  const dayChange = h.priceSource === 'live' && qs && rates[`yfp:${qs}`] ? rates[`yf:${qs}`] / rates[`yfp:${qs}`] - 1 : undefined
+  const dayChange = h.dayChange
   return (
     <div className="border-t border-line first:border-t-0">
       <div className="flex items-center hover:bg-surface-2/70 transition-colors">

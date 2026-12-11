@@ -5,7 +5,7 @@ import { Layout } from './components/Layout'
 import { ModalHost } from './components/ModalHost'
 import { ConfirmHost, ToastHost } from './components/ui'
 import { dueAutoTransactions } from './lib/calc'
-import { makeConverter, registerCryptoIds, registerQuoteSymbols, setCustomCryptos, useRates } from './lib/currency'
+import { LIVE_REFRESH_MS, makeConverter, registerCryptoIds, registerQuoteSymbols, setCustomCryptos, useRates } from './lib/currency'
 import { setCustomCategories } from './lib/meta'
 import { LOCAL_USER, useData, useSettings } from './lib/store'
 import { supabase } from './lib/supabase'
@@ -84,8 +84,14 @@ function Ready({ email, name }: { email: string; name: string }) {
     registerCryptoIds(Object.values(holdings).map((h) => h.cryptoId ?? ''))
     registerQuoteSymbols(Object.values(holdings).map((h) => (h.autoPrice && !h.archived && h.quoteSymbol) || ''))
     void refresh()
-    const t = setInterval(() => void refresh(), 15 * 60 * 1000)
-    return () => clearInterval(t)
+    const t = setInterval(() => void refresh(), LIVE_REFRESH_MS)
+    // Retour sur l'onglet ou l'app : on remet les cours à jour s'ils datent.
+    const onVisible = () => document.visibilityState === 'visible' && void refresh()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [holdings, refresh])
 
   // Prélèvements / virements automatiques : on crée les mouvements arrivés à date.

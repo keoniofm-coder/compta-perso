@@ -33,6 +33,10 @@ export interface HoldingStat {
   realized: number
   income: number
   invested: number
+  /** Variation sur la journée (bourse) ou sur 24 h (crypto), quand le cours est suivi en direct. */
+  dayChange?: number
+  /** Même variation, en montant (devise du placement). */
+  dayDelta?: number
 }
 
 export interface AccountStat {
@@ -59,6 +63,11 @@ export interface Totals {
   liabilities: number
   holdingsValue: number
   holdingsCost: number
+  /** Valeur des positions de placement (tous comptes inclus dans le patrimoine). */
+  positions: number
+  /** Espèces sur les comptes crypto (USDC, etc.) et d'investissement. */
+  cashCrypto: number
+  cashInvest: number
 }
 
 export interface Derived {
@@ -181,6 +190,13 @@ export function computeDerived(db: DB, convert: Converter, base: string, liveRat
       }
     }
     const value = r.qty * price
+    // Variation du jour : clôture de la veille pour la bourse, 24 h pour la crypto.
+    let dayChange: number | undefined
+    if (priceSource === 'live') {
+      const qs = h.quoteSymbol
+      if (!h.cryptoId && qs && liveRates[`yfp:${qs}`]) dayChange = liveRates[`yf:${qs}`] / liveRates[`yfp:${qs}`] - 1
+      else if (h.cryptoId && liveRates[`cgc:${h.cryptoId}`] != null) dayChange = liveRates[`cgc:${h.cryptoId}`]
+    }
     const st: HoldingStat = {
       holding: h,
       account: db.accounts[h.accountId],
@@ -199,6 +215,8 @@ export function computeDerived(db: DB, convert: Converter, base: string, liveRat
       realized: r.realized,
       income: r.income,
       invested: r.invested,
+      dayChange,
+      dayDelta: dayChange != null && dayChange > -1 ? value - value / (1 + dayChange) : undefined,
     }
     holdingStats.push(st)
     holdingById.set(h.id, st)
@@ -326,12 +344,18 @@ export function computeDerived(db: DB, convert: Converter, base: string, liveRat
     liabilities: 0,
     holdingsValue: 0,
     holdingsCost: 0,
+    positions: 0,
+    cashCrypto: 0,
+    cashInvest: 0,
   }
   for (const st of accountStats) {
     if (st.account.excludeFromNetWorth) continue
     const cashBase = convert(st.cash, st.account.currency)
     const holdBase = convert(st.holdingsValue, st.account.currency)
     totals.accounts += st.totalBase
+    totals.positions += holdBase
+    if (st.account.type === 'crypto') totals.cashCrypto += cashBase
+    if (st.account.type === 'invest') totals.cashInvest += cashBase
     switch (st.account.type) {
       case 'courant':
       case 'banque':
@@ -420,6 +444,21 @@ export function firstDataMonth(d: Derived) {
     if (ev && monthOf(ev.date) < first) first = monthOf(ev.date)
   }
   return first
+}
+
+/**
+ * Répartition du patrimoine : les espèces par type de compte, et toutes les positions de placement
+ * (actions, ETF, crypto…) regroupées dans « Placements », quel que soit le compte qui les porte.
+ */
+export function wealthComposition(t: Totals) {
+  return [
+    { key: 'liquid', label: 'Comptes & liquidités', value: t.liquid, series: 'blue' as const },
+    { key: 'savings', label: 'Épargne', value: t.savings, series: 'aqua' as const },
+    { key: 'placements', label: 'Placements', value: t.positions + t.cashInvest, series: 'violet' as const },
+    { key: 'crypto', label: 'Crypto (soldes)', value: t.cashCrypto, series: 'orange' as const },
+    { key: 'pro', label: 'Trésorerie agence', value: t.pro, series: 'magenta' as const },
+    { key: 'assets', label: 'Biens', value: t.assets, series: 'yellow' as const },
+  ]
 }
 
 export function netWorthHistory(d: Derived, months = 12): NetWorthPoint[] {

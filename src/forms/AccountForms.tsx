@@ -140,7 +140,7 @@ export function AccountForm({ onClose, id, preset }: { onClose: () => void; id?:
                     else if (type === 'pro') setScope('perso')
                     if (t === 'crypto' && !existing && currency === settings.baseCurrency) setCurrency(settings.baseCurrency)
                   }}
-                  className={cx('rounded-2xl border p-3 text-left transition-all', active ? 'border-transparent ring-2 shadow-md' : 'border-line-strong hover:border-indigo-400/50 bg-surface-2')}
+                  className={cx('rounded-2xl border p-3 text-left transition-all', active ? 'border-transparent ring-2 shadow-md' : 'border-line-strong hover:border-brand/50/50 bg-surface-2')}
                   style={active ? { boxShadow: `0 0 0 2px ${col}`, background: `${col}14` } : undefined}
                 >
                   <m.icon className="size-5 mb-1.5" style={{ color: col }} />
@@ -187,7 +187,7 @@ export function AccountForm({ onClose, id, preset }: { onClose: () => void; id?:
             <button
               type="button"
               onClick={() => setColor('')}
-              className={cx('h-8 px-3 rounded-full text-xs font-medium border', !color ? 'border-indigo-500 text-indigo-600 dark:text-indigo-300' : 'border-line-strong text-ink-2')}
+              className={cx('h-8 px-3 rounded-full text-xs font-medium border', !color ? 'border-brand text-brand-ink' : 'border-line-strong text-ink-2')}
             >
               Auto
             </button>

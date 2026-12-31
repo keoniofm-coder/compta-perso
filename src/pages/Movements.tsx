@@ -126,7 +126,7 @@ export function Movements() {
         </div>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-5 lg:gap-6">
+      <div className="grid lg:grid-cols-3 gap-5 lg:gap-6 items-start">
         <Card className={cx('p-3 sm:p-4', allTime ? 'lg:col-span-3' : 'lg:col-span-2')}>
           {byDay.length === 0 ? (
             <EmptyState icon={Inbox} title="Aucun mouvement" text={allTime ? 'Ajoute ta première entrée ou sortie.' : 'Rien sur cette période avec ces filtres.'} />
@@ -134,7 +134,7 @@ export function Movements() {
             <div className="space-y-4">
               {byDay.map(([date, txs]) => (
                 <div key={date}>
-                  <div className="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{relativeDay(date)}</div>
+                  <div className="sticky top-14 lg:top-16 z-[5] -mx-1 px-4 pt-2.5 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-muted bg-surface/90 backdrop-blur-md rounded-lg">{relativeDay(date)}</div>
                   {txs.map((t) => (
                     <TxRow key={t.id} t={t} contextAccountId={accountId || undefined} />
                   ))}

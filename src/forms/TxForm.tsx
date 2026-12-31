@@ -321,7 +321,7 @@ export function TxForm({
         )}
 
         {kind === 'expense' && !editing && (
-          <button type="button" onClick={() => setMulti(!multi)} className="text-[13px] font-medium text-indigo-600 dark:text-indigo-300 hover:underline -mt-2">
+          <button type="button" onClick={() => setMulti(!multi)} className="text-[13px] font-medium text-brand-ink hover:underline -mt-2">
             {multi ? '← Payer depuis un seul compte' : 'Payer depuis plusieurs comptes →'}
           </button>
         )}

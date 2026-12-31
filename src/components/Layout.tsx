@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   CalendarClock,
   Check,
+  ChevronRight,
   CloudOff,
   Eye,
   EyeOff,
@@ -172,12 +173,12 @@ function MobileMenu({ route, onClose, onSearch }: { route: string; onClose: () =
         <Search className="size-4" /> Rechercher un compte, une action…
       </button>
       <div className="space-y-4">
-        {[...NAV_GROUPS, { id: 'settings' as const, label: 'Réglages' }].map((g) => {
+        {[...NAV_GROUPS, { id: 'settings' as const, label: null }].map((g) => {
           const items = NAV.filter((n) => n.group === g.id)
           return (
             <div key={g.id}>
-              {g.label && <div className="text-[11px] font-semibold uppercase tracking-wider text-muted mb-2 px-1">{g.label}</div>}
-              <div className="grid grid-cols-3 gap-2">
+              {g.label && <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted mb-1.5 px-1">{g.label}</div>}
+              <div className="rounded-2xl border border-line bg-surface-2 overflow-hidden divide-y divide-line">
                 {items.map((n) => {
                   const on = isActive(route, n.path)
                   return (
@@ -185,18 +186,19 @@ function MobileMenu({ route, onClose, onSearch }: { route: string; onClose: () =
                       key={n.path}
                       type="button"
                       onClick={() => go(n.path)}
-                      className={cx(
-                        'rounded-2xl border p-3 flex flex-col items-center gap-2 text-center transition active:scale-95',
-                        on ? 'border-transparent bg-surface-3' : 'border-line bg-surface-2',
-                      )}
+                      className={cx('w-full flex items-center gap-3 px-3.5 h-[56px] text-left transition-colors active:bg-surface-3', on && 'bg-surface')}
                     >
                       <span
-                        className="inline-flex size-11 rounded-2xl items-center justify-center"
-                        style={on ? { background: n.color, color: '#fff' } : { background: `${n.color}1f`, color: n.color }}
+                        className="inline-flex size-9 rounded-[11px] items-center justify-center shrink-0"
+                        style={on ? { background: n.color, color: '#fff', boxShadow: `0 6px 14px -6px ${n.color}` } : { background: `${n.color}1f`, color: n.color }}
                       >
-                        <n.icon className="size-5" />
+                        <n.icon className="size-[18px]" />
                       </span>
-                      <span className="text-[12px] font-semibold text-ink leading-tight">{n.short}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[14.5px] font-semibold text-ink leading-tight">{n.label}</span>
+                        <span className="block text-[12px] text-muted truncate">{n.hint}</span>
+                      </span>
+                      {on ? <span className="size-2 rounded-full bg-brand" /> : <ChevronRight className="size-4 text-muted" />}
                     </button>
                   )
                 })}

@@ -252,7 +252,7 @@ export function SplitForm({ onClose, accountId: acc0 }: { onClose: () => void; a
 
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <label className="flex items-center gap-2 text-sm text-ink-2 cursor-pointer">
-            <input type="checkbox" checked={saveTpl} onChange={(e) => setSaveTpl(e.target.checked)} className="size-4 accent-indigo-500" />
+            <input type="checkbox" checked={saveTpl} onChange={(e) => setSaveTpl(e.target.checked)} className="size-4 accent-[var(--brand)]" />
             <Save className="size-4" /> {tplId ? 'Mettre à jour le modèle' : 'Enregistrer comme modèle'}
           </label>
           {saveTpl && <Input className="sm:flex-1 h-9" value={tplName} onChange={(e) => setTplName(e.target.value)} />}

@@ -116,7 +116,7 @@ function PlacementsOverview() {
               <HoldingRow key={h.holding.id} h={h} />
             ))}
             {list.length > TOP_POSITIONS && (
-              <button type="button" onClick={() => setShowAll(!showAll)} className="w-full border-t border-line py-3 text-sm font-medium text-indigo-600 dark:text-indigo-300 hover:bg-surface-2/70">
+              <button type="button" onClick={() => setShowAll(!showAll)} className="w-full border-t border-line py-3 text-sm font-medium text-brand-ink hover:bg-surface-2/70">
                 {showAll ? 'Voir moins' : `Voir les ${list.length - TOP_POSITIONS} autres placements`}
               </button>
             )}

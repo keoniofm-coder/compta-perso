@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, Percent, Plus, Receipt, Users } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock, Plus, Users } from 'lucide-react'
 import { Donut, SeriesLines, useSeriesColor } from '../components/charts'
 import { AccountIcon, TxRow } from '../components/common'
-import { Badge, Button, Card, CardHeader, EmptyState, Money, PageHeader, Progress, Segmented, Stat } from '../components/ui'
+import { Badge, Button, Card, CardHeader, EmptyState, Hero, HeroDelta, HeroTile, Money, PageHeader, Progress, Segmented, cx } from '../components/ui'
 import { activeMonths, flowKind, lastMonths, monthlyFlows, useDerived } from '../lib/calc'
 import { formatPct } from '../lib/currency'
 import { currentMonth, monthLabel, monthOf, relativeDay } from '../lib/dates'
 import { categoryMeta } from '../lib/meta'
 import type { Transaction } from '../lib/types'
-import { openModal } from '../lib/ui'
+import { openModal, useUI } from '../lib/ui'
 
 type Period = 'month' | 'year' | '12m'
 type MoveKind = 'all' | 'income' | 'expense'
@@ -18,6 +18,7 @@ const MOVES_STEP = 8
 export function Business() {
   const d = useDerived()
   const col = useSeriesColor()
+  const privacy = useUI((s) => s.privacy)
   const [period, setPeriod] = useState<Period>('12m')
   const [moveKind, setMoveKind] = useState<MoveKind>('all')
   const [moveLimit, setMoveLimit] = useState(MOVES_STEP)
@@ -91,12 +92,35 @@ export function Business() {
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-        <Stat label="Chiffre d'affaires" value={ca} currency={d.base} icon={ArrowDownLeft} color="#1baf7a" sub={`${proTx.filter((t) => t.kind === 'income').length} encaissement(s)`} />
-        <Stat label="Masse salariale" value={salaries} currency={d.base} icon={Users} color="#e87ba4" sub={ca ? `${formatPct(salaries / ca, false)} du CA` : undefined} />
-        <Stat label="Autres charges" value={charges} currency={d.base} icon={Receipt} color="#e34948" sub={ca ? `${formatPct(charges / ca, false)} du CA` : undefined} />
-        <Stat label="Résultat" value={result} currency={d.base} icon={Percent} color="#6250d6" colored sub={ca ? <Badge tone={margin >= 0 ? 'pos' : 'neg'}>Marge {formatPct(margin, false)}</Badge> : undefined} />
-      </div>
+      <Hero tone="rose" className="mb-6">
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] gap-6 items-end">
+          <div>
+            <div className="text-[13px] font-semibold hero-muted">Résultat · {periodLabel.toLowerCase()}</div>
+            <div className={cx('num-display text-[44px] sm:text-[56px] leading-none mt-2', privacy && 'blurred')}>
+              <Money value={result} currency={d.base} animate />
+            </div>
+            {ca > 0 && (
+              <div className="mt-3">
+                <HeroDelta value={margin}>de marge sur ton chiffre d'affaires</HeroDelta>
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            <HeroTile label={`Chiffre d'affaires · ${proTx.filter((t) => t.kind === 'income').length} encaissement(s)`}>
+              <Money value={ca} currency={d.base} />
+            </HeroTile>
+            <HeroTile label={`Masse salariale${ca ? ` · ${formatPct(salaries / ca, false)} du CA` : ''}`}>
+              <Money value={salaries} currency={d.base} />
+            </HeroTile>
+            <HeroTile label={`Autres charges${ca ? ` · ${formatPct(charges / ca, false)} du CA` : ''}`}>
+              <Money value={charges} currency={d.base} />
+            </HeroTile>
+            <HeroTile label="Trésorerie (comptes pro)">
+              <Money value={proCash} currency={d.base} />
+            </HeroTile>
+          </div>
+        </div>
+      </Hero>
 
       <div className="grid lg:grid-cols-3 gap-5 lg:gap-6 mb-6">
         <Card className="p-5 sm:p-6 lg:col-span-2">
@@ -169,7 +193,7 @@ export function Business() {
           <div className="-mx-3 space-y-3">
             {[...movesByDay.entries()].map(([date, txs]) => (
               <div key={date}>
-                <div className="px-3 pt-1 pb-1 text-xs font-semibold uppercase tracking-wider text-muted">{relativeDay(date)}</div>
+                <div className="sticky top-14 lg:top-16 z-[5] -mx-1 px-4 pt-2 pb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-muted bg-surface/90 backdrop-blur-md rounded-lg">{relativeDay(date)}</div>
                 {txs.map((t) => (
                   <TxRow key={t.id} t={t} />
                 ))}
@@ -186,7 +210,7 @@ export function Business() {
         )}
       </Card>
 
-      <div className="grid lg:grid-cols-3 gap-5 lg:gap-6">
+      <div className="grid lg:grid-cols-3 gap-5 lg:gap-6 items-start">
         <Card className="p-5 sm:p-6 lg:col-span-2">
           <CardHeader title="Équipe" icon={Users} subtitle="Salaires et statut de paie du mois" action={<Button size="sm" variant="soft" icon={Plus} onClick={() => openModal({ type: 'employee' })}>Ajouter</Button>} />
           {employees.length === 0 ? (
@@ -197,7 +221,7 @@ export function Business() {
                 const paidThisMonth = d.transactions.filter((t) => t.employeeId === e.id && t.kind === 'expense' && monthOf(t.date) === month)
                 const paidYear = d.transactions.filter((t) => t.employeeId === e.id && t.kind === 'expense' && t.date.startsWith(month.slice(0, 4))).reduce((s, t) => s + t.amount, 0)
                 return (
-                  <button key={e.id} type="button" onClick={() => openModal({ type: 'employee', id: e.id })} className="text-left rounded-2xl border border-line bg-surface-2 p-4 hover:border-line-strong transition">
+                  <button key={e.id} type="button" onClick={() => openModal({ type: 'employee', id: e.id })} className="text-left rounded-2xl border border-line bg-surface-2 p-4 hover:border-line-strong hover:bg-surface hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] transition-all">
                     <div className="flex items-center gap-3">
                       <span className="size-10 rounded-full brand-gradient text-white font-bold flex items-center justify-center">{e.name.slice(0, 1)}</span>
                       <div className="min-w-0 flex-1">
@@ -219,7 +243,7 @@ export function Business() {
         <div className="space-y-5 lg:space-y-6">
           <Card className="p-5 sm:p-6">
             <CardHeader title="Trésorerie" icon={BriefcaseBusiness} subtitle="Comptes pro" />
-            <Money value={proCash} currency={d.base} className="text-2xl font-bold text-ink" />
+            <Money value={proCash} currency={d.base} className="num-display text-[28px] leading-none text-ink" />
             <div className="mt-3 space-y-2">
               {proAccounts.map((s) => (
                 <a key={s.account.id} href={`#/comptes/${s.account.id}`} className="flex items-center gap-3 rounded-xl p-1.5 -mx-1.5 hover:bg-surface-2">

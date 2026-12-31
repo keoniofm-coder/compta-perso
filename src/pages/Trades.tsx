@@ -29,7 +29,7 @@ function AssetRow({ hs, active, onPick }: { hs: HoldingStat; active: boolean; on
   const cur = hs.holding.currency
   const buys = hs.ops.filter((o) => o.kind === 'buy')
   return (
-    <div className={cx('flex items-center rounded-xl transition-colors', active ? 'bg-indigo-500/8 ring-1 ring-indigo-500/30' : 'hover:bg-surface-2/70')}>
+    <div className={cx('flex items-center rounded-xl transition-colors', active ? 'bg-brand-soft ring-1 ring-brand/30' : 'hover:bg-surface-2/70')}>
       <button type="button" onClick={onPick} className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1.6fr)_1fr_1fr_1fr_1.2fr] items-center gap-3 pl-3 pr-1 py-3 text-left">
         <div className="flex items-center gap-3 min-w-0">
           <IconChip icon={cm.icon} color={col(cm.series)} size="sm" />

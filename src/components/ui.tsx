@@ -162,7 +162,11 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
         <h1 className="text-[28px] sm:text-[34px] font-bold leading-[1.06] text-ink">{title}</h1>
         {subtitle && <p className="text-[14px] text-ink-2 mt-2 max-w-2xl leading-relaxed">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-4 px-4 pb-1 -mb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:mb-0 sm:flex-wrap sm:overflow-visible [&>*]:shrink-0">
+          {actions}
+        </div>
+      )}
     </div>
   )
 }
@@ -665,7 +669,7 @@ export function Modal({
       >
         <div onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} className="touch-none sm:touch-auto">
           <div className="sm:hidden mx-auto mt-2.5 h-1.5 w-11 rounded-full bg-line-strong" />
-          <div className="flex items-start gap-3 px-5 sm:px-7 pt-4 sm:pt-6 pb-3">
+          <div className="flex items-start gap-3 px-5 sm:px-7 pt-4 sm:pt-6 pb-4">
             {icon}
             <div className="min-w-0 flex-1">
               <h2 className="text-[20px] font-bold leading-tight text-ink">{title}</h2>

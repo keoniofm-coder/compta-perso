@@ -44,7 +44,7 @@ export function CategoryGrid({ kind, scope, value, onChange }: { kind: 'income' 
             onClick={() => onChange(active ? '' : c.id)}
             className={cx(
               'flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-[12.5px] font-medium transition-all',
-              active ? 'border-transparent text-white shadow-md' : 'border-line-strong text-ink-2 hover:border-indigo-400/60 hover:text-ink bg-surface-2',
+              active ? 'border-transparent text-white shadow-md' : 'border-line-strong text-ink-2 hover:border-brand/50 hover:text-ink bg-surface-2',
             )}
             style={active ? { background: c.color } : undefined}
           >

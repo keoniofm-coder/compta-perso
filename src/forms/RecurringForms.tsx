@@ -333,7 +333,7 @@ export function ValidateForm({ onClose, recurringId, month, intent = 'validate' 
               <button
                 type="button"
                 onClick={resetEstimate}
-                className="h-8 px-3 rounded-full border border-line-strong text-[12.5px] text-ink-2 hover:text-ink hover:border-indigo-400"
+                className="h-8 px-3 rounded-full border border-line-strong text-[12.5px] text-ink-2 hover:text-ink hover:border-brand/50"
               >
                 Estimation habituelle : <b className="text-ink">{formatMoney(r.amount, cur)}</b>
               </button>
@@ -343,7 +343,7 @@ export function ValidateForm({ onClose, recurringId, month, intent = 'validate' 
                 key={t.id}
                 type="button"
                 onClick={() => setAmount(String(t.amount).replace('.', ','))}
-                className="h-8 px-3 rounded-full border border-line-strong text-[12.5px] text-ink-2 hover:text-ink hover:border-indigo-400"
+                className="h-8 px-3 rounded-full border border-line-strong text-[12.5px] text-ink-2 hover:text-ink hover:border-brand/50"
               >
                 {monthLabel(t.recurringPeriod!, 'short')} : <b className="text-ink">{formatMoney(t.amount, cur)}</b>
               </button>

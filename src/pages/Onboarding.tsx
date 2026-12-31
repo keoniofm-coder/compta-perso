@@ -63,10 +63,10 @@ export function Onboarding({ defaultName }: { defaultName: string }) {
     <div className="min-h-dvh flex items-start sm:items-center justify-center px-4 py-10 sm:py-16">
       <div className="w-full max-w-2xl">
         <div className="flex items-center gap-3 mb-8 anim-fade-up">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-11 rounded-xl shadow-lg shadow-indigo-500/30" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-11 rounded-xl shadow-[0_8px_22px_-8px_rgba(124,92,255,0.6)]" />
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-indigo-500">Bienvenue sur Trezo</div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">{step === 0 ? 'On configure ton espace' : 'Tes comptes de départ'}</h1>
+            <div className="text-xs font-semibold uppercase tracking-wider text-brand-ink">Bienvenue sur Trezo</div>
+            <h1 className="text-[28px] sm:text-[34px] font-bold leading-tight text-ink">{step === 0 ? 'On configure ton espace' : 'Tes comptes de départ'}</h1>
           </div>
         </div>
 
@@ -84,13 +84,13 @@ export function Onboarding({ defaultName }: { defaultName: string }) {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="group rounded-2xl border-2 border-indigo-500/60 bg-indigo-500/5 p-5 text-left hover:bg-indigo-500/10 transition"
+                className="group rounded-2xl border-2 border-brand/60 bg-brand-soft p-5 text-left hover:bg-brand/15 hover:-translate-y-0.5 transition"
               >
-                <Wand2 className="size-6 text-indigo-500 mb-3" />
+                <Wand2 className="size-6 text-brand-ink mb-3" />
                 <div className="font-semibold text-ink flex items-center gap-1.5">Partir de zéro <ArrowRight className="size-4 group-hover:translate-x-0.5 transition" /></div>
                 <div className="text-sm text-ink-2 mt-1">Je crée mes comptes avec leurs soldes actuels.</div>
               </button>
-              <button type="button" onClick={demo} className="group rounded-2xl border-2 border-line-strong p-5 text-left hover:border-pink-400/60 transition">
+              <button type="button" onClick={demo} className="group rounded-2xl border-2 border-line-strong p-5 text-left hover:border-pink-400/60 hover:-translate-y-0.5 transition">
                 <Sparkles className="size-6 text-pink-500 mb-3" />
                 <div className="font-semibold text-ink flex items-center gap-1.5">Explorer avec un exemple</div>
                 <div className="text-sm text-ink-2 mt-1">9 mois de données fictives pour tout tester, effaçables en 1 clic.</div>
@@ -109,7 +109,7 @@ export function Onboarding({ defaultName }: { defaultName: string }) {
                       type="button"
                       aria-label={p.on ? 'Retirer' : 'Ajouter'}
                       onClick={() => setPresets(presets.map((x, j) => (j === i ? { ...x, on: !x.on } : x)))}
-                      className={cx('size-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition', p.on ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-line-strong')}
+                      className={cx('size-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition', p.on ? 'bg-brand border-brand text-white' : 'border-line-strong')}
                     >
                       {p.on && <Check className="size-4" strokeWidth={3} />}
                     </button>

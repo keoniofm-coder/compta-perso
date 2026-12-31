@@ -188,7 +188,7 @@ export function TradeForm({ onClose, id, holdingId: holding0, kind: kind0 }: { o
               setDriver('qty')
               setQty(fmtInput(held))
             }}
-            className="-mt-2 h-8 px-3 rounded-full border border-line-strong text-[12.5px] text-ink-2 hover:text-ink hover:border-indigo-400"
+            className="-mt-2 h-8 px-3 rounded-full border border-line-strong text-[12.5px] text-ink-2 hover:text-ink hover:border-brand/50"
           >
             Tout vendre : <b className="text-ink">{formatNumber(held, 8)} {symbol}</b>
           </button>

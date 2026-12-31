@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { Download, KeyRound, LogOut, Monitor, Moon, Plus, RefreshCw, Smartphone, Sparkles, Sun, Trash2, Upload, X } from 'lucide-react'
+import { Download, Keyboard, KeyRound, LogOut, Monitor, Moon, Plus, RefreshCw, Smartphone, Sparkles, Sun, Trash2, Upload, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, Field, Input, PageHeader, Segmented, Select, Switch } from '../components/ui'
 import { CurrencySelect } from '../forms/AccountForms'
 import { currencyDef, formatMoney, parseAmount, rateOf, useRates } from '../lib/currency'
@@ -276,6 +276,23 @@ export function SettingsPage() {
               </Button>
             )}
             <Button variant="ghost" icon={Trash2} className="text-rose-600" onClick={wipe}>Tout effacer</Button>
+          </div>
+        </Card>
+
+        <Card className="p-5 sm:p-6">
+          <CardHeader title="Astuces pour aller vite" icon={Keyboard} />
+          <div className="grid sm:grid-cols-2 gap-3 text-[13.5px] text-ink-2">
+            {[
+              { k: 'Ctrl K', t: "Chercher un compte, un placement, un fixe ou lancer une action (sur Mac : ⌘ K). La touche / marche aussi." },
+              { k: 'Échap', t: "Ferme la fenêtre ouverte. Sur téléphone, tu peux aussi la faire glisser vers le bas." },
+              { k: '＋', t: 'Le gros bouton violet ouvre tous les ajouts : entrée, sortie, virement, mise à jour de solde, achat…' },
+              { k: '👁', t: 'Masque tous les montants d’un coup, pratique en public.' },
+            ].map((x) => (
+              <div key={x.k} className="flex items-start gap-3 rounded-2xl bg-surface-2 border border-line p-3.5">
+                <kbd className="shrink-0 inline-flex h-7 min-w-7 items-center justify-center rounded-lg border border-line-strong bg-surface px-2 font-sans text-[12px] font-semibold text-ink shadow-[0_1px_0_var(--line-strong)]">{x.k}</kbd>
+                <span className="leading-relaxed">{x.t}</span>
+              </div>
+            ))}
           </div>
         </Card>
 

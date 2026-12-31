@@ -40,19 +40,17 @@ export function AuthPage() {
 
   return (
     <div className="min-h-dvh grid lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden lg:flex flex-col justify-between p-12 hero-gradient text-white overflow-hidden">
-        <div className="absolute -right-24 -top-24 size-96 rounded-full bg-white/10 blur-3xl" />
-        <div className="absolute -left-20 bottom-10 size-80 rounded-full bg-sky-400/20 blur-3xl" />
+      <div className="hero !rounded-none hidden lg:flex flex-col justify-between p-12">
         <div className="relative flex items-center gap-3">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-11 rounded-xl ring-2 ring-white/30" />
-          <span className="text-xl font-bold tracking-tight">Trezo</span>
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-11 rounded-xl ring-1 ring-white/25" />
+          <span className="font-display text-2xl font-bold tracking-tight">Trezo</span>
         </div>
         <div className="relative max-w-lg">
-          <h1 className="text-4xl xl:text-5xl font-bold tracking-tight leading-[1.1]">Ta compta perso & pro, enfin claire.</h1>
-          <p className="mt-4 text-white/80 text-lg">Comptes, rentrées, charges fixes, placements et patrimoine : tout au même endroit, en un coup d'œil.</p>
+          <h1 className="text-5xl xl:text-6xl font-bold leading-[1.02]">Ta compta perso & pro, enfin claire.</h1>
+          <p className="mt-5 text-white/75 text-lg leading-relaxed">Comptes, rentrées, charges fixes, placements et patrimoine : tout au même endroit, en un coup d'œil.</p>
           <div className="mt-10 grid grid-cols-2 gap-4">
             {FEATURES.map((f) => (
-              <div key={f.title} className="rounded-2xl bg-white/10 backdrop-blur-md border border-white/15 p-4">
+              <div key={f.title} className="rounded-2xl hero-glass p-4">
                 <f.icon className="size-5 mb-2" />
                 <div className="font-semibold">{f.title}</div>
                 <div className="text-sm text-white/75 mt-0.5">{f.text}</div>
@@ -66,17 +64,17 @@ export function AuthPage() {
       </div>
 
       <div className="flex flex-col">
-        <div className="lg:hidden hero-gradient text-white px-6 pt-12 pb-16 rounded-b-[2rem]">
+        <div className="lg:hidden hero !rounded-none !rounded-b-[2rem] px-6 pt-12 pb-16">
           <div className="flex items-center gap-3">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-10 rounded-xl ring-2 ring-white/30" />
-            <span className="text-xl font-bold tracking-tight">Trezo</span>
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-10 rounded-xl ring-1 ring-white/25" />
+            <span className="font-display text-xl font-bold tracking-tight">Trezo</span>
           </div>
-          <h1 className="mt-6 text-3xl font-bold tracking-tight leading-tight">Ta compta perso & pro, enfin claire.</h1>
+          <h1 className="mt-6 text-[34px] font-bold leading-[1.05]">Ta compta perso & pro, enfin claire.</h1>
         </div>
         <div className="flex-1 flex items-start lg:items-center justify-center px-5 sm:px-8 -mt-8 lg:mt-0 pb-10">
           <form onSubmit={submit} className="card w-full max-w-md p-6 sm:p-8 space-y-5 anim-fade-up">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-ink">{mode === 'login' ? 'Bon retour 👋' : 'Créer ton espace'}</h2>
+              <h2 className="text-[26px] font-bold text-ink">{mode === 'login' ? 'Bon retour 👋' : 'Créer ton espace'}</h2>
               <p className="text-sm text-ink-2 mt-1">{mode === 'login' ? 'Connecte-toi pour retrouver tes comptes.' : "Il te faut le code d'invitation."}</p>
             </div>
             <Segmented

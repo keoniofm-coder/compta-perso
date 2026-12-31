@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown, Coins, LineChart, Pencil, PiggyBank, Plus, Receipt, RefreshCw, TrendingUp, Zap } from 'lucide-react'
+import { ChevronDown, LineChart, Pencil, Plus, Receipt, RefreshCw, Zap } from 'lucide-react'
 import { Donut, useSeriesColor } from '../components/charts'
-import { Badge, Button, Card, CardHeader, Delta, EmptyState, IconButton, IconChip, Money, PageHeader, Progress, Stat, cx } from '../components/ui'
+import { Badge, Button, Card, CardHeader, Delta, EmptyState, Hero, HeroDelta, HeroTile, IconButton, IconChip, Money, PageHeader, Progress, cx } from '../components/ui'
 import { useDerived, type HoldingStat } from '../lib/calc'
 import { formatMoney, formatNumber, formatPct, useRates } from '../lib/currency'
 import { dateLabel } from '../lib/dates'
 import { ASSET_CLASS_ORDER, ASSET_CLASSES } from '../lib/meta'
-import { navigate, openModal } from '../lib/ui'
+import { navigate, openModal, useUI } from '../lib/ui'
 
 const OP_LABEL = { buy: 'Achat', sell: 'Vente', income: 'Revenu', price: 'Cours' } as const
 const OP_LABEL_AMOUNT = { buy: 'Versement', sell: 'Retrait', income: 'Revenu', price: 'Valorisation' } as const
@@ -120,6 +120,7 @@ export function HoldingRow({ h, hideAccount }: { h: HoldingStat; hideAccount?: b
 export function Investments() {
   const d = useDerived()
   const col = useSeriesColor()
+  const privacy = useUI((s) => s.privacy)
   const refresh = useRates((s) => s.refresh)
   const loading = useRates((s) => s.loading)
   const fetchedAt = useRates((s) => s.fetchedAt)
@@ -148,6 +149,10 @@ export function Investments() {
     return [...m.entries()].map(([id, v]) => ({ id, name: d.db.accounts[id]?.name ?? '?', v })).sort((a, b) => b.v - a.v)
   }, [active, d])
 
+  const live = active.filter((h) => h.priceSource === 'live').length
+  const daily = active.filter((h) => h.dayDelta != null)
+  const dayDelta = daily.reduce((sum, h) => sum + d.convert(h.dayDelta!, h.holding.currency), 0)
+
   // Espèces disponibles sur les comptes d'investissement
   const investCash = d.accounts.filter((s) => (s.account.type === 'invest' || s.account.type === 'crypto') && !s.account.archived).reduce((sum, s) => sum + d.convert(s.cash, s.account.currency), 0)
 
@@ -155,8 +160,8 @@ export function Investments() {
     <div>
       <PageHeader
         eyebrow="Placements"
-        title={<Money value={value} currency={d.base} />}
-        subtitle={fetchedAt ? `Cours mis à jour ${new Date(fetchedAt).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Valeur de tes positions'}
+        title="Tes placements"
+        subtitle="Actions, ETF, crypto, assurance-vie… avec tes plus-values et les cours en direct."
         actions={
           <>
             <Button icon={RefreshCw} onClick={() => void refresh(true)} disabled={loading} className={loading ? '[&_svg]:animate-spin' : ''}>Actualiser les cours</Button>
@@ -176,12 +181,51 @@ export function Investments() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-            <Stat label="Valeur actuelle" value={value} currency={d.base} icon={TrendingUp} color="#6250d6" sub={investCash > 0.5 ? <>+ <Money value={investCash} currency={d.base} /> d'espèces</> : undefined} />
-            <Stat label="Montant investi" value={cost} currency={d.base} icon={PiggyBank} color="#2a78d6" sub="Prix de revient des positions" />
-            <Stat label="Plus-value latente" value={pnl} currency={d.base} icon={LineChart} color={pnl >= 0 ? '#10b981' : '#f43f5e'} colored sub={<Delta value={cost ? pnl / cost : 0} />} />
-            <Stat label="Gains encaissés" value={income} currency={d.base} icon={Coins} color="#eda100" sub="Dividendes, intérêts, ventes" />
-          </div>
+          <Hero tone="green" className="mb-6">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div className="text-[13px] font-semibold hero-muted">Valeur de tes placements</div>
+                <div className={cx('num-display text-[44px] sm:text-[56px] leading-none mt-2', privacy && 'blurred')}>
+                  <Money value={value} currency={d.base} animate />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <HeroDelta value={cost ? pnl / cost : 0}>
+                    <span className={cx('font-semibold text-white/90', privacy && 'blurred')}>{formatMoney(pnl, d.base, { sign: true })}</span> de plus-value latente
+                  </HeroDelta>
+                </div>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full hero-glass px-3 py-1.5 text-[12.5px] font-medium text-white/85">
+                {live > 0 ? (
+                  <>
+                    <span className="size-2 rounded-full bg-emerald-400 text-emerald-400 live-dot" />
+                    En direct{fetchedAt ? ` · ${new Date(fetchedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}
+                  </>
+                ) : (
+                  'Au dernier cours saisi'
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-6">
+              <HeroTile label="Investi">
+                <Money value={cost} currency={d.base} />
+              </HeroTile>
+              <HeroTile label="Aujourd'hui">
+                {daily.length ? (
+                  <span className={dayDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                    <Money value={dayDelta} currency={d.base} sign />
+                  </span>
+                ) : (
+                  <span className="text-white/50">—</span>
+                )}
+              </HeroTile>
+              <HeroTile label="Gains encaissés">
+                <Money value={income} currency={d.base} />
+              </HeroTile>
+              <HeroTile label="Espèces à investir">
+                <Money value={investCash} currency={d.base} />
+              </HeroTile>
+            </div>
+          </Hero>
 
           <div className="grid lg:grid-cols-3 gap-5 lg:gap-6 mb-6">
             <Card className="p-5 sm:p-6 lg:col-span-2">
@@ -209,7 +253,7 @@ export function Investments() {
 
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between p-5 sm:px-6 pb-3">
-              <h3 className="font-semibold text-[15px] text-ink">Positions</h3>
+              <h3 className="font-semibold text-[16.5px] text-ink">Positions</h3>
               {d.holdings.some((h) => h.holding.archived) && (
                 <Button size="sm" variant="ghost" onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Masquer soldées' : 'Voir soldées'}</Button>
               )}

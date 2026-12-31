@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, Gem, Landmark, Plus, Receipt, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react'
 import { Donut, SegmentBar, TrendArea, useSeriesColor } from '../components/charts'
-import { Badge, Button, Card, CardHeader, Delta, EmptyState, IconChip, Money, PageHeader, Progress, Segmented, cx } from '../components/ui'
+import { Badge, Button, Card, CardHeader, Delta, EmptyState, Hero, HeroDelta, IconChip, Money, PageHeader, Progress, cx } from '../components/ui'
 import { netWorthHistory, useDerived, wealthComposition } from '../lib/calc'
 import { formatMoney, formatPct, useRates } from '../lib/currency'
 import { dateLabel, monthShortYear, yearsBetween, today } from '../lib/dates'
@@ -42,7 +42,7 @@ function PlacementsOverview() {
     <Card className="mb-6 overflow-hidden">
       <div className="p-5 sm:px-6 pb-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold text-[15px] text-ink flex items-center gap-2"><TrendingUp className="size-4.5 text-violet-500" /> Placements</h2>
+          <h2 className="font-semibold text-[16.5px] text-ink flex items-center gap-2"><TrendingUp className="size-4.5 text-violet-500" /> Placements</h2>
           <div className="text-[13px] text-muted mt-0.5 flex items-center gap-1.5">
             {live.length > 0 ? (
               <>
@@ -155,14 +155,17 @@ export function Patrimoine() {
         }
       />
 
-      <div className="relative overflow-hidden rounded-[1.5rem] hero-gradient text-white p-5 sm:p-7 mb-6 shadow-xl shadow-indigo-900/20 anim-fade-up">
-        <div className="relative grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-6 items-center">
+      <Hero tone="pink" className="mb-6">
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-6 items-center">
           <div>
-            <div className="text-sm text-white/75 font-medium">Patrimoine net</div>
-            <div className={cx('text-4xl sm:text-5xl font-bold tracking-tight mt-1 tnum', privacy && 'blurred')}>{formatMoney(d.totals.netWorth, d.base, { decimals: 0 })}</div>
-            <div className="mt-2 text-sm text-white/80">
-              <span className={cx('font-semibold', privacy && 'blurred')}>{formatMoney(change, d.base, { sign: true, decimals: 0 })}</span> sur {range} mois
-              {first ? <span> ({formatPct(change / Math.abs(first))})</span> : null}
+            <div className="text-[13px] font-semibold hero-muted">Patrimoine net</div>
+            <div className={cx('num-display text-[44px] sm:text-[56px] leading-none mt-2', privacy && 'blurred')}>
+              <Money value={d.totals.netWorth} currency={d.base} decimals={0} animate />
+            </div>
+            <div className="mt-3">
+              <HeroDelta value={first ? change / Math.abs(first) : 0}>
+                <span className={cx('font-semibold text-white/90', privacy && 'blurred')}>{formatMoney(change, d.base, { sign: true, decimals: 0 })}</span> sur {range} mois
+              </HeroDelta>
             </div>
             <div className="mt-6 space-y-2.5 text-sm">
               {[
@@ -171,28 +174,30 @@ export function Patrimoine() {
                 { l: 'dont biens', v: d.totals.assets },
                 { l: 'Dettes', v: -d.totals.liabilities },
               ].map((x) => (
-                <div key={x.l} className="flex justify-between border-b border-white/15 pb-2">
-                  <span className="text-white/75">{x.l}</span>
+                <div key={x.l} className="flex justify-between border-b border-white/10 pb-2">
+                  <span className="hero-muted">{x.l}</span>
                   <span className={cx('font-semibold tnum', privacy && 'blurred')}>{formatMoney(x.v, d.base, { decimals: 0 })}</span>
                 </div>
               ))}
             </div>
-            <Segmented
-              size="sm"
-              className="mt-5 !bg-white/15 [&_button]:!text-white/80 [&_[aria-selected=true]]:!bg-white [&_[aria-selected=true]]:!text-indigo-700"
-              value={range}
-              onChange={setRange}
-              options={[
-                { value: '12', label: '12 mois' },
-                { value: '24', label: '24 mois' },
-              ]}
-            />
+            <div className="mt-5 inline-flex p-1 rounded-xl hero-glass gap-0.5">
+              {(['12', '24'] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setRange(r)}
+                  className={cx('h-7 px-3 rounded-lg text-[12px] font-semibold transition-all', range === r ? 'bg-white text-[#0d1120] shadow' : 'text-white/70 hover:text-white')}
+                >
+                  {r} mois
+                </button>
+              ))}
+            </div>
           </div>
           <div className="-mx-2">
-            <TrendArea data={history.map((h) => ({ label: monthShortYear(h.month), value: h.netWorth }))} dataKey="value" currency={d.base} white height={260} label="Patrimoine net" />
+            <TrendArea data={history.map((h) => ({ label: monthShortYear(h.month), value: h.netWorth }))} dataKey="value" currency={d.base} white glow="#f9a8d4" height={260} label="Patrimoine net" />
           </div>
         </div>
-      </div>
+      </Hero>
 
       <div className="grid lg:grid-cols-5 gap-5 lg:gap-6 mb-6">
         <Card className="p-5 sm:p-6 lg:col-span-3">

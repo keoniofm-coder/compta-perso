@@ -105,12 +105,12 @@ export function TxRow({ t, contextAccountId, showDate = false }: { t: Transactio
     <button
       type="button"
       onClick={() => (t.kind === 'checkpoint' ? openModal({ type: 'checkpoint', accountId: t.accountId, txId: t.id }) : openModal({ type: 'tx', tx: t }))}
-      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-2 transition-colors text-left"
+      className="group w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl hover:bg-surface-2 active:scale-[0.99] transition-all text-left"
     >
-      <IconChip icon={v.icon} color={v.color} />
+      <IconChip icon={v.icon} color={v.color} className="transition-transform duration-300 group-hover:scale-105" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-medium text-[14px] text-ink truncate">{label}</span>
+          <span className="font-semibold text-[14px] text-ink truncate">{label}</span>
           {t.recurringId && <Repeat className="size-3.5 text-muted shrink-0" aria-label="Récurrent" />}
           {t.scope === 'pro' && <Badge tone="brand" className="!text-[10px] !px-1.5">PRO</Badge>}
         </div>

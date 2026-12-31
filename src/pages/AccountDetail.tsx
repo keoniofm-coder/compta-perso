@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ArrowDownLeft, ArrowLeft, ArrowRightLeft, ArrowUpRight, LineChart, Pencil, Plus, Scale, Search } from 'lucide-react'
 import { TrendArea } from '../components/charts'
-import { AccountIcon, TxRow, useAccountColor } from '../components/common'
-import { Badge, Button, Card, CardHeader, Delta, EmptyState, Input, Money } from '../components/ui'
+import { TxRow, useAccountColor } from '../components/common'
+import { Button, Card, CardHeader, EmptyState, Hero, HeroButton, HeroDelta, HeroTile, Input, Money } from '../components/ui'
 import { useDerived } from '../lib/calc'
 import { addMonths, currentMonth, lastDayOf, monthLabel, monthOf, monthRange, monthShortYear, today } from '../lib/dates'
 import { ACCOUNT_TYPES } from '../lib/meta'
@@ -49,63 +49,79 @@ export function AccountDetail({ id }: { id: string }) {
 
   return (
     <div>
-      <button type="button" onClick={() => navigate('/comptes')} className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink mb-4">
-        <ArrowLeft className="size-4" /> Comptes
+      <button type="button" onClick={() => navigate('/comptes')} className="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink mb-4">
+        <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" /> Comptes
       </button>
-      <div className="relative overflow-hidden card p-5 sm:p-7 mb-6 anim-fade-up">
-        <div className="absolute inset-0 opacity-[0.07] pointer-events-none" style={{ background: `radial-gradient(80% 120% at 100% 0%, ${color}, transparent 60%)` }} />
-        <div className="relative flex flex-col lg:flex-row lg:items-start gap-6">
+      <Hero tone={color} className="mb-6">
+        <div className="flex flex-col lg:flex-row lg:items-start gap-6">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3">
-              <AccountIcon account={a} size="lg" />
+              <span className="inline-flex size-12 rounded-2xl items-center justify-center shrink-0 hero-glass" style={{ color }}>
+                <meta.icon className="size-6" />
+              </span>
               <div className="min-w-0">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink truncate">{a.name}</h1>
-                <div className="text-sm text-muted flex flex-wrap items-center gap-2">
+                <h1 className="text-[24px] sm:text-[28px] font-bold leading-tight truncate">{a.name}</h1>
+                <div className="text-sm hero-muted flex flex-wrap items-center gap-2">
                   {meta.label}
                   {a.institution && <>· {a.institution}</>}
-                  {a.scope === 'pro' && <Badge tone="brand">Pro</Badge>}
+                  {a.scope === 'pro' && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white">Pro</span>}
                 </div>
               </div>
             </div>
             <div className="mt-6">
-              <Money value={st.total} currency={a.currency} className="text-4xl font-bold tracking-tight text-ink" />
-              <div className="flex flex-wrap items-center gap-2 mt-2 text-sm text-muted">
+              <Money value={st.total} currency={a.currency} className="num-display text-[42px] sm:text-[52px] leading-none block" animate />
+              <div className="flex flex-wrap items-center gap-2 mt-3 text-sm hero-muted">
                 {a.currency !== d.base && (
                   <span>
                     ≈ <Money value={st.totalBase} currency={d.base} />
                   </span>
                 )}
-                {history.length > 1 && <Delta value={change} />}
-                {history.length > 1 && <span>sur {history.length} mois</span>}
+                {history.length > 1 && <HeroDelta value={change}>sur {history.length} mois</HeroDelta>}
               </div>
               {st.holdings.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-4 text-sm">
-                  <span className="text-ink-2">Espèces : <Money value={st.cash} currency={a.currency} className="font-semibold text-ink" /></span>
-                  <span className="text-ink-2">Positions : <Money value={st.holdingsValue} currency={a.currency} className="font-semibold text-ink" /></span>
+                <div className="mt-4 grid grid-cols-2 gap-2 max-w-sm">
+                  <HeroTile label="Espèces">
+                    <Money value={st.cash} currency={a.currency} />
+                  </HeroTile>
+                  <HeroTile label="Positions">
+                    <Money value={st.holdingsValue} currency={a.currency} />
+                  </HeroTile>
                 </div>
               )}
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
-              <Button size="sm" icon={ArrowDownLeft} onClick={() => openModal({ type: 'tx', kind: 'income', accountId: a.id })}>Entrée</Button>
-              <Button size="sm" icon={ArrowUpRight} onClick={() => openModal({ type: 'tx', kind: 'expense', accountId: a.id })}>Sortie</Button>
-              <Button size="sm" icon={ArrowRightLeft} onClick={() => openModal({ type: 'tx', kind: 'transfer', accountId: a.id })}>Virement</Button>
-              <Button size="sm" icon={Scale} onClick={() => openModal({ type: 'checkpoint', accountId: a.id })}>Mettre à jour le solde</Button>
+              <HeroButton icon={Scale} onClick={() => openModal({ type: 'checkpoint', accountId: a.id })}>
+                Mettre à jour le solde
+              </HeroButton>
+              <HeroButton glass icon={ArrowDownLeft} onClick={() => openModal({ type: 'tx', kind: 'income', accountId: a.id })} className="!h-11 !px-3.5">
+                Entrée
+              </HeroButton>
+              <HeroButton glass icon={ArrowUpRight} onClick={() => openModal({ type: 'tx', kind: 'expense', accountId: a.id })} className="!h-11 !px-3.5">
+                Sortie
+              </HeroButton>
+              <HeroButton glass icon={ArrowRightLeft} onClick={() => openModal({ type: 'tx', kind: 'transfer', accountId: a.id })} className="!h-11 !px-3.5">
+                Virement
+              </HeroButton>
               {(a.type === 'invest' || a.type === 'crypto' || st.holdings.length > 0) && (
-                <Button size="sm" icon={LineChart} onClick={() => openModal({ type: 'holding', accountId: a.id })}>Placement</Button>
+                <HeroButton glass icon={LineChart} onClick={() => openModal({ type: 'holding', accountId: a.id })} className="!h-11 !px-3.5">
+                  Placement
+                </HeroButton>
               )}
-              <Button size="sm" variant="ghost" icon={Pencil} onClick={() => openModal({ type: 'account', id: a.id })}>Modifier</Button>
+              <HeroButton glass icon={Pencil} onClick={() => openModal({ type: 'account', id: a.id })} className="!h-11 !px-3.5">
+                Modifier
+              </HeroButton>
             </div>
           </div>
           <div className="lg:w-[46%] -mx-2">
             {history.length > 1 ? (
-              <TrendArea data={history} dataKey="value" currency={a.currency} color={meta.series} height={220} label="Solde" />
+              <TrendArea data={history} dataKey="value" currency={a.currency} white glow={color} height={230} label="Solde" />
             ) : (
-              <div className="h-[220px] flex items-center justify-center text-sm text-muted">L'historique s'affichera au fil des mois</div>
+              <div className="h-[220px] flex items-center justify-center text-sm hero-muted">L'historique s'affichera au fil des mois</div>
             )}
           </div>
         </div>
-        {a.note && <p className="relative mt-4 text-sm text-ink-2 bg-surface-2 rounded-xl px-3 py-2">{a.note}</p>}
-      </div>
+        {a.note && <p className="mt-4 text-sm text-white/85 hero-glass rounded-xl px-3 py-2">{a.note}</p>}
+      </Hero>
 
       {st.holdings.length > 0 && (
         <Card className="mb-6 overflow-hidden">

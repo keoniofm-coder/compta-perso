@@ -64,7 +64,7 @@ const applyTheme = (t: ThemeMode) => {
   const dark = t === 'dark' || (t === 'auto' && systemDark())
   document.documentElement.classList.toggle('dark', dark)
   const meta = document.querySelector('meta[name="theme-color"]')
-  meta?.setAttribute('content', dark ? '#0b1020' : '#f5f6fb')
+  meta?.setAttribute('content', dark ? '#07080e' : '#f3f4f7')
   return dark
 }
 
@@ -139,5 +139,5 @@ export function confirm(spec: Omit<ConfirmSpec, 'resolve'>): Promise<boolean> {
 
 export function navigate(path: string) {
   if (location.hash !== `#${path}`) location.hash = path
-  window.scrollTo({ top: 0 })
+  window.scrollTo({ top: 0, behavior: 'instant' })
 }

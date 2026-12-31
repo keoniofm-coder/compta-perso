@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDownLeft, CheckCircle2, CircleDashed, Pencil, Plus, RefreshCw, ShoppingBag, TrendingDown, Wallet } from 'lucide-react'
 import { SeriesLines, SimpleLine } from '../components/charts'
-import { Badge, Button, Card, CardHeader, EmptyState, Money, PageHeader, Select, Stat, cx } from '../components/ui'
+import { Badge, Button, Card, CardHeader, EmptyState, Hero, HeroButton, HeroTile, Money, PageHeader, Select, Stat, cx } from '../components/ui'
 import { courantMonths, lastMonths, useDerived, type CourantMonth } from '../lib/calc'
 import { formatMoney } from '../lib/currency'
 import { addMonths, currentMonth, dateLabel, lastDayOf, monthLabel, monthOf } from '../lib/dates'
@@ -136,56 +136,54 @@ export function Courant() {
       />
 
       <div className="grid lg:grid-cols-3 gap-5 lg:gap-6 mb-6">
-        <div className="lg:col-span-2 relative overflow-hidden rounded-[1.5rem] p-6 sm:p-7 text-white shadow-xl shadow-sky-900/20 anim-fade-up" style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgba(56,189,248,.55), transparent 55%), linear-gradient(135deg,#1d4ed8,#0369a1 60%,#0e7490)' }}>
-          <div className="absolute -right-12 -bottom-16 size-64 rounded-full bg-white/10 blur-2xl" />
-          <div className="relative">
-            <div className="text-sm text-white/75 font-medium">{a.name} · {monthLabel(month)}</div>
-            <div className={cx('text-4xl sm:text-5xl font-bold tracking-tight mt-1 tnum', privacy && 'blurred')}>{formatMoney(cur?.expected ?? st.cash, a.currency)}</div>
-            <div className="text-sm text-white/75 mt-1">
-              {cur?.updates.length && lastUpdate
-                ? `disponible estimé · solde mis à jour le ${dateLabel(lastUpdate.date, { day: 'numeric', month: 'long' })}`
-                : 'disponible estimé (avant tes dépenses du quotidien)'}
-            </div>
-            <div className={cx('mt-6 grid gap-2 sm:gap-3', spentNow ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
-              {[
-                { l: `Report ${prev ? monthLabel(prev.month, 'short').toLowerCase() : ''}`, v: cur?.opening ?? 0, s: '' },
-                { l: 'Approvisionné', v: cur?.inflows ?? 0, s: '+' },
-                { l: 'Sorties notées', v: cur?.outflows ? -cur.outflows : 0, s: '' },
-                ...(spentNow ? [{ l: 'Dépenses courantes', v: -spentNow, s: '' }] : []),
-              ].map((x) => (
-                <div key={x.l} className="rounded-xl bg-white/12 border border-white/15 px-3 py-2.5">
-                  <div className="text-[11px] text-white/70 truncate">{x.l}</div>
-                  <div className={cx('text-sm sm:text-base font-semibold tnum', privacy && 'blurred')}>{x.s}{formatMoney(x.v, a.currency, { compact: true })}</div>
-                </div>
-              ))}
-            </div>
-            {avgSpent > 0 && cur && !cur.checkpoint && (
-              <div className="mt-5 rounded-xl bg-white/10 border border-white/15 px-4 py-3 text-sm text-white/90">
-                À ton rythme habituel (≈ <b className={cx(privacy && 'blurred')}>{formatMoney(avgSpent, a.currency, { decimals: 0 })}</b> de dépenses courantes par mois
-                {spentNow > 0 && <>, dont <b className={cx(privacy && 'blurred')}>{formatMoney(spentNow, a.currency, { decimals: 0 })}</b> déjà constatés</>}), il devrait te rester environ{' '}
-                <b className={cx('text-white', privacy && 'blurred')}>{formatMoney(cur.expected - stillToSpend, a.currency, { decimals: 0 })}</b> fin {monthLabel(month).split(' ')[0].toLowerCase()}.
-              </div>
-            )}
-            <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
-              <button
-                type="button"
-                onClick={() => openModal({ type: 'checkpoint', accountId: a.id })}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white text-sky-800 font-semibold text-sm h-11 px-5 shadow-lg hover:bg-sky-50 transition"
-              >
-                <RefreshCw className="size-4" /> Mettre à jour le solde — il me reste…
-              </button>
-              {toClose && (
-                <button
-                  type="button"
-                  onClick={() => openModal({ type: 'checkpoint', accountId: a.id, month: toClose })}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-white/12 border border-white/25 text-white font-semibold text-sm h-11 px-5 hover:bg-white/20 transition"
-                >
-                  <CheckCircle2 className="size-4" /> Clôturer {monthLabel(toClose).toLowerCase()}
-                </button>
-              )}
-            </div>
+        <Hero tone="sky" className="lg:col-span-2">
+          <div className="text-[13px] font-semibold hero-muted">{a.name} · {monthLabel(month)}</div>
+          <div className={cx('num-display text-[44px] sm:text-[56px] leading-none mt-2', privacy && 'blurred')}>
+            <Money value={cur?.expected ?? st.cash} currency={a.currency} animate />
           </div>
-        </div>
+          <div className="text-sm hero-muted mt-2">
+            {cur?.updates.length && lastUpdate
+              ? `disponible estimé · solde mis à jour le ${dateLabel(lastUpdate.date, { day: 'numeric', month: 'long' })}`
+              : 'disponible estimé (avant tes dépenses du quotidien)'}
+          </div>
+          <div className={cx('mt-6 grid gap-2 sm:gap-3', spentNow ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
+            {[
+              { l: `Report ${prev ? monthLabel(prev.month, 'short').toLowerCase() : ''}`, v: cur?.opening ?? 0, s: '' },
+              { l: 'Approvisionné', v: cur?.inflows ?? 0, s: '+' },
+              { l: 'Sorties notées', v: cur?.outflows ? -cur.outflows : 0, s: '' },
+              ...(spentNow ? [{ l: 'Dépenses courantes', v: -spentNow, s: '' }] : []),
+            ].map((x) => (
+              <HeroTile key={x.l} label={x.l}>
+                <span className={cx(privacy && 'blurred')}>
+                  {x.s}
+                  {formatMoney(x.v, a.currency, { compact: true })}
+                </span>
+              </HeroTile>
+            ))}
+          </div>
+          {avgSpent > 0 && cur && !cur.checkpoint && (
+            <div className="mt-4 rounded-2xl hero-glass px-4 py-3 text-sm text-white/90 leading-relaxed">
+              À ton rythme habituel (≈ <b className={cx(privacy && 'blurred')}>{formatMoney(avgSpent, a.currency, { decimals: 0 })}</b> de dépenses courantes par mois
+              {spentNow > 0 && (
+                <>
+                  , dont <b className={cx(privacy && 'blurred')}>{formatMoney(spentNow, a.currency, { decimals: 0 })}</b> déjà constatés
+                </>
+              )}
+              ), il devrait te rester environ{' '}
+              <b className={cx('text-white', privacy && 'blurred')}>{formatMoney(cur.expected - stillToSpend, a.currency, { decimals: 0 })}</b> fin {monthLabel(month).split(' ')[0].toLowerCase()}.
+            </div>
+          )}
+          <div className="mt-5 flex flex-col sm:flex-row gap-2.5">
+            <HeroButton icon={RefreshCw} onClick={() => openModal({ type: 'checkpoint', accountId: a.id })} className="w-full sm:w-auto">
+              Mettre à jour le solde — il me reste…
+            </HeroButton>
+            {toClose && (
+              <HeroButton glass icon={CheckCircle2} onClick={() => openModal({ type: 'checkpoint', accountId: a.id, month: toClose })} className="w-full sm:w-auto">
+                Clôturer {monthLabel(toClose).toLowerCase()}
+              </HeroButton>
+            )}
+          </div>
+        </Hero>
         <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 sm:gap-4">
           <Stat label="Dépenses courantes / mois" value={avgSpent} currency={a.currency} icon={ShoppingBag} color="#0ea5e9" sub={closed.length ? `Moyenne sur ${Math.min(6, closed.length)} mois` : 'Mets à jour ton solde pour la voir'} />
           <Stat

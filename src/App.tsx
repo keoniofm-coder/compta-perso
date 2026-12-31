@@ -17,7 +17,11 @@ function useRoute() {
   const get = () => (location.hash.replace(/^#/, '') || '/').split('?')[0]
   const [route, setRoute] = useState(get)
   useEffect(() => {
-    const fn = () => setRoute(get())
+    const fn = () => {
+      setRoute(get())
+      // Nouvelle page : on repart du haut
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
     window.addEventListener('hashchange', fn)
     return () => window.removeEventListener('hashchange', fn)
   }, [])

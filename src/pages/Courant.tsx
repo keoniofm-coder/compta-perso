@@ -146,7 +146,7 @@ export function Courant() {
               ? `disponible estimé · solde mis à jour le ${dateLabel(lastUpdate.date, { day: 'numeric', month: 'long' })}`
               : 'disponible estimé (avant tes dépenses du quotidien)'}
           </div>
-          <div className={cx('mt-6 grid gap-2 sm:gap-3', spentNow ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
+          <div className={cx('mt-6 grid gap-2 sm:gap-3 grid-cols-2 [&>*:last-child:nth-child(odd)]:col-span-2 sm:[&>*:last-child:nth-child(odd)]:col-span-1', spentNow ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
             {[
               { l: `Report ${prev ? monthLabel(prev.month, 'short').toLowerCase() : ''}`, v: cur?.opening ?? 0, s: '' },
               { l: 'Approvisionné', v: cur?.inflows ?? 0, s: '+' },

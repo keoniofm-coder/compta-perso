@@ -325,7 +325,7 @@ export function Layout({ route, email }: { route: string; email: string }) {
           <div className="flex items-center gap-2 h-14 lg:h-16 px-4 sm:px-6 lg:px-10 max-w-[1400px] mx-auto">
             <Logo className="size-8 lg:hidden" />
             <div className="min-w-0 flex-1 lg:hidden pl-1">
-              <div className="font-display font-bold text-[17px] text-ink truncate leading-tight">{current.label}</div>
+              <div className="font-sans font-semibold tracking-tight text-[16px] text-ink truncate leading-tight">{current.label}</div>
               <SyncBadge />
             </div>
             <button

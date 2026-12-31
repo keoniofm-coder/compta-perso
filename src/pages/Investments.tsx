@@ -164,8 +164,8 @@ export function Investments() {
         subtitle="Actions, ETF, crypto, assurance-vie… avec tes plus-values et les cours en direct."
         actions={
           <>
-            <Button icon={RefreshCw} onClick={() => void refresh(true)} disabled={loading} className={loading ? '[&_svg]:animate-spin' : ''}>Actualiser les cours</Button>
-            <Button icon={Receipt} onClick={() => navigate('/achats')}>Achats & ventes</Button>
+            <Button icon={RefreshCw} onClick={() => void refresh(true)} disabled={loading} className={loading ? '[&_svg]:animate-spin' : ''}><span className="max-sm:hidden">Actualiser les cours</span><span className="sm:hidden">Actualiser</span></Button>
+            <Button icon={Receipt} onClick={() => navigate('/achats')} className="max-sm:!hidden">Achats & ventes</Button>
             <Button variant="primary" icon={Plus} onClick={() => openModal({ type: 'holding' })}>Placement</Button>
           </>
         }

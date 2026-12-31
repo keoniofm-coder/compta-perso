@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { ArrowDownLeft, ArrowRightLeft, ArrowUpRight, Inbox, Search, Split } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, Inbox, Search, SlidersHorizontal } from 'lucide-react'
 import { Donut } from '../components/charts'
 import { AccountSelect, TxRow } from '../components/common'
 import { PendingCard } from '../components/Pending'
-import { Button, Card, CardHeader, EmptyState, Input, Money, MonthPicker, PageHeader, Segmented, Stat, cx } from '../components/ui'
+import { Button, Card, CardHeader, EmptyState, Input, Money, MonthPicker, PageHeader, Segmented, cx } from '../components/ui'
 import { flowKind, monthlyFlows, useDerived } from '../lib/calc'
 import { currentMonth, monthOf, relativeDay } from '../lib/dates'
 import { categoryMeta } from '../lib/meta'
@@ -23,6 +23,7 @@ export function Movements() {
   const [scope, setScope] = useState<ScopeFilter>('all')
   const [accountId, setAccountId] = useState('')
   const [q, setQ] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
 
   const list = useMemo(() => {
     const ql = q.trim().toLowerCase()
@@ -58,6 +59,8 @@ export function Movements() {
     return { key: k, label: m.label, value: v, color: m.color }
   })
 
+  const filterCount = (scope !== 'all' ? 1 : 0) + (accountId ? 1 : 0)
+
   return (
     <div>
       <PageHeader
@@ -66,35 +69,80 @@ export function Movements() {
         subtitle="Salaires, loyers, charges, gros achats, factures clients… (pas les petites dépenses du quotidien)"
         actions={
           <>
-            <Button icon={Split} onClick={() => openModal({ type: 'split' })}>Répartir</Button>
-            <Button icon={ArrowRightLeft} onClick={() => openModal({ type: 'tx', kind: 'transfer' })} className="hidden sm:inline-flex">Virement</Button>
-            <Button icon={ArrowDownLeft} onClick={() => openModal({ type: 'tx', kind: 'income' })}>Entrée</Button>
-            <Button variant="primary" icon={ArrowUpRight} onClick={() => openModal({ type: 'tx', kind: 'expense' })}>Sortie</Button>
+            <Button icon={ArrowDownLeft} onClick={() => openModal({ type: 'tx', kind: 'income' })} className="max-sm:!hidden">
+              Entrée
+            </Button>
+            <Button variant="primary" icon={ArrowUpRight} onClick={() => openModal({ type: 'tx', kind: 'expense' })} className="max-sm:!hidden">
+              Sortie
+            </Button>
           </>
         }
       />
 
       <PendingCard />
 
-      <div className="flex flex-col xl:flex-row gap-3 mb-5">
+      {/* Période + résumé, dans un seul bloc */}
+      <Card className="p-3 sm:p-4 mb-4">
         <div className="flex items-center gap-2">
-          {!allTime && <MonthPicker value={month} onChange={setMonth} />}
-          <Button variant={allTime ? 'soft' : 'ghost'} size="sm" onClick={() => setAllTime(!allTime)}>{allTime ? 'Par mois' : 'Tout afficher'}</Button>
+          {allTime ? (
+            <div className="flex-1 font-display text-[16px] font-semibold text-ink px-2">Tous les mouvements</div>
+          ) : (
+            <MonthPicker value={month} onChange={setMonth} className="flex-1 sm:flex-none justify-between !border-0 !shadow-none !bg-transparent !p-0" />
+          )}
+          <Button variant={allTime ? 'soft' : 'ghost'} size="sm" onClick={() => setAllTime(!allTime)} className="shrink-0 sm:ml-auto">
+            {allTime ? 'Par mois' : 'Tout'}
+          </Button>
         </div>
-        <div className="flex flex-wrap gap-2 xl:ml-auto">
+        {!allTime && (
+          <div className="grid grid-cols-3 mt-3 rounded-2xl bg-surface-2 border border-line divide-x divide-line">
+            {[
+              { l: 'Entrées', v: flow.income, c: 'text-pos', k: 'income' as const },
+              { l: 'Sorties', v: flow.expense, c: 'text-neg', k: 'expense' as const },
+              { l: 'Solde', v: flow.net, c: flow.net >= 0 ? 'text-pos' : 'text-neg', k: 'all' as const },
+            ].map((x) => (
+              <button
+                key={x.l}
+                type="button"
+                onClick={() => setKind(x.k)}
+                className={cx('min-w-0 px-2.5 sm:px-4 py-2.5 sm:py-3 text-left transition-colors first:rounded-l-2xl last:rounded-r-2xl', kind === x.k && x.k !== 'all' && 'bg-surface')}
+              >
+                <div className="text-[11.5px] sm:text-[12.5px] font-medium text-muted">{x.l}</div>
+                <Money
+                  value={x.v}
+                  currency={d.base}
+                  sign={x.k === 'all'}
+                  decimals={Math.abs(x.v) >= 100_000 ? 0 : undefined}
+                  animate
+                  className={cx('block font-display font-bold leading-tight mt-0.5 text-[15px] sm:text-[22px]', x.k === 'all' ? x.c : 'text-ink')}
+                />
+                {x.k === 'expense' && flow.vieCourante > 0 && (
+                  <div className="text-[11px] text-muted truncate">
+                    dont <Money value={flow.vieCourante} currency={d.base} decimals={0} /> courantes
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Recherche + filtres */}
+      <div className="flex gap-2 mb-3">
+        <div className="relative flex-1 min-w-0">
+          <Search className="size-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Input className="pl-10" placeholder="Rechercher…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <Button onClick={() => setShowFilters(!showFilters)} className={cx('h-11 shrink-0', (showFilters || filterCount > 0) && '!border-brand/50 !text-brand-ink')}>
+          <SlidersHorizontal className="size-4" />
+          <span className="max-sm:hidden">Filtres</span>
+          {filterCount > 0 && <span className="inline-flex size-5 items-center justify-center rounded-full bg-brand text-white text-[11px]">{filterCount}</span>}
+        </Button>
+      </div>
+      {showFilters && (
+        <Card className="p-4 mb-3 anim-drop space-y-3">
           <Segmented
             size="sm"
-            value={kind}
-            onChange={setKind}
-            options={[
-              { value: 'all', label: 'Tout' },
-              { value: 'income', label: 'Entrées' },
-              { value: 'expense', label: 'Sorties' },
-              { value: 'transfer', label: 'Virements' },
-            ]}
-          />
-          <Segmented
-            size="sm"
+            className="w-full"
             value={scope}
             onChange={setScope}
             options={[
@@ -103,28 +151,40 @@ export function Movements() {
               { value: 'pro', label: 'Pro' },
             ]}
           />
-        </div>
-      </div>
-      <div className="grid sm:grid-cols-2 gap-2 mb-5">
-        <div className="relative">
-          <Search className="size-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <Input className="pl-10" placeholder="Rechercher un libellé, un client, une catégorie…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <div className="flex gap-2">
-          <div className="flex-1">
-            <AccountSelect value={accountId} onChange={setAccountId} accounts={accounts} placeholder="Tous les comptes" />
+          <div className="flex gap-2">
+            <div className="flex-1 min-w-0">
+              <AccountSelect value={accountId} onChange={setAccountId} accounts={accounts} placeholder="Tous les comptes" />
+            </div>
+            {accountId && (
+              <Button variant="ghost" className="h-11" onClick={() => setAccountId('')}>
+                Tous
+              </Button>
+            )}
           </div>
-          {accountId && <Button variant="ghost" onClick={() => setAccountId('')}>Tous</Button>}
-        </div>
-      </div>
-
-      {!allTime && (
-        <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-6">
-          <Stat label="Entrées" value={flow.income} currency={d.base} icon={ArrowDownLeft} color="#10b981" />
-          <Stat label="Sorties" value={flow.expense} currency={d.base} icon={ArrowUpRight} color="#f43f5e" sub={flow.vieCourante ? <>dont <Money value={flow.vieCourante} currency={d.base} /> courantes</> : undefined} />
-          <Stat label="Solde" value={flow.net} currency={d.base} icon={ArrowRightLeft} color="#6366f1" colored />
-        </div>
+        </Card>
       )}
+      <div className="flex gap-1.5 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0 mb-4">
+        {(
+          [
+            { value: 'all', label: 'Tout' },
+            { value: 'income', label: 'Entrées' },
+            { value: 'expense', label: 'Sorties' },
+            { value: 'transfer', label: 'Virements' },
+          ] as { value: KindFilter; label: string }[]
+        ).map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => setKind(o.value)}
+            className={cx(
+              'h-8 px-3.5 rounded-full text-[13px] font-semibold border whitespace-nowrap transition-all active:scale-95',
+              kind === o.value ? 'bg-ink text-page border-transparent' : 'bg-surface border-line-strong text-ink-2 hover:text-ink',
+            )}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
 
       <div className="grid lg:grid-cols-3 gap-5 lg:gap-6 items-start">
         <Card className={cx('p-3 sm:p-4', allTime ? 'lg:col-span-3' : 'lg:col-span-2')}>

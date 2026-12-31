@@ -151,21 +151,19 @@ export function CardHeader({ title, subtitle, action, icon: Icon }: { title: Rea
 export function PageHeader({ title, subtitle, actions, eyebrow }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   const tone = useTone()
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-6 lg:mb-7">
+    <div className="flex flex-col gap-3 sm:gap-4 sm:flex-row sm:items-end sm:justify-between mb-5 lg:mb-7">
       <div className="min-w-0">
         {eyebrow && (
-          <div className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-ink-2 mb-2.5 rounded-full border border-line bg-surface px-2.5 py-1 shadow-[0_1px_2px_rgba(16,22,40,0.04)]">
+          <div className="max-sm:hidden inline-flex items-center gap-2 text-[12.5px] font-semibold text-ink-2 mb-2.5 rounded-full border border-line bg-surface px-2.5 py-1 shadow-[0_1px_2px_rgba(16,22,40,0.04)]">
             <span className="size-2 rounded-full" style={{ background: tone, boxShadow: `0 0 0 3px ${tone}26` }} />
             {eyebrow}
           </div>
         )}
         <h1 className="text-[28px] sm:text-[34px] font-bold leading-[1.06] text-ink">{title}</h1>
-        {subtitle && <p className="text-[14px] text-ink-2 mt-2 max-w-2xl leading-relaxed">{subtitle}</p>}
+        {subtitle && <p className="max-sm:hidden text-[14px] text-ink-2 mt-2 max-w-2xl leading-relaxed">{subtitle}</p>}
       </div>
       {actions && (
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-4 px-4 pb-1 -mb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:mb-0 sm:flex-wrap sm:overflow-visible [&>*]:shrink-0">
-          {actions}
-        </div>
+        <div className="flex flex-wrap items-center gap-2 max-sm:[&>button]:h-9 max-sm:[&>button]:px-3 max-sm:[&>button]:text-[13px]">{actions}</div>
       )}
     </div>
   )
@@ -304,7 +302,7 @@ export function Stat({
           )}
         </span>
       </div>
-      <div className="relative num-display text-[22px] sm:text-[27px] leading-none text-ink">
+      <div className="relative num-display text-[20px] sm:text-[27px] leading-none text-ink">
         <Money value={value} currency={currency} colored={colored} animate />
       </div>
       {sub && <div className="relative mt-2 text-[12.5px] text-muted flex items-center gap-1.5 flex-wrap">{sub}</div>}
@@ -348,7 +346,7 @@ export function HeroTile({ label, children, className, onClick }: { label: React
       onClick={onClick}
       className={cx('hero-glass rounded-2xl px-3.5 py-2.5 text-left min-w-0', onClick && 'hover:bg-white/12 transition-colors', className)}
     >
-      <div className="text-[11.5px] hero-muted truncate">{label}</div>
+      <div className="text-[11.5px] leading-snug hero-muted line-clamp-2">{label}</div>
       <div className="text-[15px] font-semibold tnum truncate mt-0.5">{children}</div>
     </Comp>
   )
